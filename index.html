@@ -5,98 +5,206 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NeoStream IPTV</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; }
+    :root {
+      --bg: #080b10;
+      --panel: #111621;
+      --card: #171e2c;
+      --border: #263247;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0b0d10;
-      color: #f1f5f9;
-      padding: 12px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 3px solid #f59e0b;
+    /* Foco claro para mando de TV / Fire TV Stick */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--amber);
       outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.25);
     }
-    .topbar {
+
+    header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: #12161d;
-      border: 1px solid #263040;
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #05070a;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
-    .title { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-    .badge { background: #f59e0b; color: #0b0d10; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: 900; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    input, select, textarea {
-      background: #0d1015;
-      color: #f1f5f9;
-      border: 1px solid #2c3749;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    .badge {
+      background: var(--amber);
+      color: #080b10;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, input, select, textarea {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 10px 13px;
       font-size: 0.95rem;
-      flex: 1;
-      min-width: 150px;
       font-family: inherit;
     }
-    textarea { min-height: 92px; resize: vertical; }
     button {
-      background: #1c2330;
-      color: #f1f5f9;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.95rem;
-      font-weight: 700;
       cursor: pointer;
+      font-weight: 700;
     }
-    button:hover { background: #273142; }
-    .btn-amber { background: #f59e0b; color: #0b0d10; border-color: #f59e0b; }
+    button:hover { background: #202a3d; }
+    .btn-amber { background: var(--amber); color: #080b10; border-color: var(--amber); }
     .btn-amber:hover { background: #d97706; color: #fff; }
-    .btn-green { background: #10b981; color: #052017; border-color: #10b981; }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .btn-green { background: var(--green); color: #052017; border-color: var(--green); }
+    .btn-red { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
 
-    .status {
-      background: #111722;
-      border: 1px solid #263040;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      color: #34d399;
-      font-size: 0.92rem;
-      font-weight: 600;
+    /* Diseño TV / Horizontal 16:9 y móvil */
+    .tv-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    @media (min-width: 820px), (orientation: landscape) and (min-width: 640px) {
+      .tv-grid {
+        grid-template-columns: 1.35fr 1fr;
+        align-items: start;
+      }
+      .left-stage {
+        position: sticky;
+        top: 64px;
+      }
+    }
+
+    .player-card {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
     }
     video {
       width: 100%;
-      max-width: 860px;
       aspect-ratio: 16 / 9;
+      max-height: 60vh;
       background: #000;
-      border-radius: 10px;
       display: block;
-      margin-bottom: 12px;
     }
-    .card {
-      background: #12161d;
-      border: 1px solid #263040;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
+    .osd {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
     }
-    .card-title {
+    .osd-live {
+      font-size: 0.8rem;
       font-weight: 800;
-      margin-bottom: 8px;
-      color: #f59e0b;
-      font-size: 0.98rem;
+      color: var(--green);
+      text-transform: uppercase;
+    }
+    .osd-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+    .row {
+      display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .row input, .row select, .row textarea {
+      flex: 1;
+      min-width: 150px;
+    }
+    textarea { min-height: 86px; resize: vertical; }
+
+    /* Caja QR tipo Fire TV Stick */
+    .qr-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    #qrcode {
+      background: #fff;
+      padding: 8px;
+      border-radius: 8px;
+      width: 156px;
+      height: 156px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .room-pill {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    /* Guía derecha */
+    .right-guide {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
     }
     .tabs {
       display: flex;
@@ -105,158 +213,202 @@
       margin-bottom: 10px;
     }
     .tab-btn {
-      background: #181e29;
-      color: #94a3b8;
-      border: 1px solid #2c3749;
+      background: var(--card);
+      color: var(--muted);
     }
     .tab-btn.active {
-      background: #f59e0b;
-      color: #0b0d10;
-      border-color: #f59e0b;
+      background: var(--amber);
+      color: #080b10;
+      border-color: var(--amber);
     }
-    .ch-item {
+    .ch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: #181e29;
-      border: 1px solid #283447;
-      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
       padding: 10px 12px;
       margin-bottom: 8px;
     }
-    .ch-item.playing {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.1);
+    .ch-row.active-ch {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
     }
-    .ch-meta { flex: 1; min-width: 0; }
-    .ch-name { font-weight: 700; font-size: 0.96rem; }
-    .ch-sub { font-size: 0.8rem; color: #94a3b8; word-break: break-all; }
+    .ch-info { flex: 1; min-width: 0; }
+    .ch-name { font-weight: 700; font-size: 0.98rem; }
+    .ch-group { font-size: 0.8rem; color: var(--muted); }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="title"><span class="badge">IPTV</span> NeoStream TV</div>
-    <div class="row" style="margin-bottom:0;">
-      <button id="btnLoadTdt" class="btn-amber" type="button">↻ TDTChannels</button>
-      <button id="btnMyLists" type="button">Mis Listas (<span id="listsCount">1</span>)</button>
-      <button id="btnManageLists" type="button">＋ Crear / Guardar Listas</button>
-    </div>
-  </div>
 
-  <div id="statusBox" class="status">Listo. Puedes pegar un enlace directo para verlo al momento o gestionar tus listas.</div>
-
-  <!-- 1. BLOQUE PARA PEGAR UN ENLACE Y VER EN EL MOMENTO -->
-  <div class="card">
-    <div class="card-title">
-      <span>⚡ Ver enlace al momento (pegar y reproducir)</span>
-      <span id="nowPlayingLabel" style="font-size:0.82rem; color:#94a3b8;">Sin reproducir</span>
+  <header>
+    <div class="brand">
+      <span class="badge">IPTV</span>
+      <span>NeoStream TV</span>
     </div>
-    <div class="row">
-      <input id="instantUrl" type="text" placeholder="Pega aquí el enlace (.m3u8, .mp4, stream directo...)" />
-      <button id="btnPasteUrl" type="button" title="Pegar desde portapapeles">📋 Pegar</button>
-      <button id="btnPlayInstant" class="btn-amber" type="button">▶ Ver ahora</button>
-      <button id="btnSaveInstant" class="btn-green" type="button">★ Guardar en lista</button>
+    <div class="top-actions">
+      <button id="btnReloadTdt" class="btn-amber" type="button">↻ TDTChannels (<span id="tdtBadge">0</span>)</button>
+      <button id="btnToggleQr" type="button">📱 Teclado QR (Móvil)</button>
+      <button id="btnToggleLists" type="button">＋ Listas / Canales</button>
     </div>
-    <div class="row" style="margin-bottom:0;">
-      <input id="instantName" type="text" placeholder="Nombre opcional (si quieres guardarlo en una lista)" />
-      <select id="instantTargetList"></select>
-    </div>
-  </div>
+  </header>
 
-  <video id="player" controls playsinline autoplay></video>
-
-  <!-- 2. GESTOR DE LISTAS MANUALES Y REMOTAS -->
-  <div id="listsManagerCard" class="card hidden">
-    <div class="card-title">
-      <span>📂 Guardar nueva lista (con nombre)</span>
-      <button id="btnCloseManager" type="button" style="padding:5px 10px; font-size:0.82rem;">Cerrar ✕</button>
-    </div>
-
-    <div class="tabs">
-      <button id="subTabUrl" class="tab-btn active" type="button">Desde URL (.m3u / .m3u8 / .json)</button>
-      <button id="subTabManual" class="tab-btn" type="button">Crear lista manual (pegar texto o canales)</button>
-    </div>
-
-    <!-- Opción A: Lista desde URL -->
-    <div id="panelFromUrl">
-      <div class="row">
-        <input id="urlListName" type="text" placeholder="Nombre de la lista (ej. Deportes, Cine, TDT...)" />
-        <input id="urlListLink" type="text" placeholder="URL de la lista (.m3u8, .m3u o .json)" />
+  <main class="tv-grid">
+    <!-- COLUMNA IZQUIERDA: REPRODUCTOR + ENLACE AL MOMENTO + TECLADO QR -->
+    <section class="left-stage">
+      <div class="player-card">
+        <video id="player" controls playsinline autoplay></video>
+        <div class="osd">
+          <div>
+            <div id="statusText" class="osd-live">Iniciando NeoStream...</div>
+            <div id="nowPlaying" class="osd-title">Selecciona un canal o envía uno desde el QR</div>
+          </div>
+          <div class="row" style="margin-bottom:0;">
+            <button id="btnPrev" type="button">⏮ Ant.</button>
+            <button id="btnNext" type="button">Sig. ⏭</button>
+            <button id="btnSaveCurrent" class="btn-green" type="button">★ Guardar</button>
+          </div>
+        </div>
       </div>
-      <button id="btnCreateUrlList" class="btn-amber" type="button">Guardar lista desde URL</button>
-    </div>
 
-    <!-- Opción B: Lista manual -->
-    <div id="panelManualList" class="hidden">
-      <div class="row">
-        <input id="manualListName" type="text" placeholder="Nombre de la lista manual (ej. Mis Canales VIP)" />
+      <!-- Ver enlace al momento -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>⚡ Ver enlace al momento</span>
+        </div>
+        <div class="row">
+          <input id="instantUrl" type="text" placeholder="Pega enlace .m3u8, .mp4 o directo..." />
+          <button id="btnPlayInstant" class="btn-amber" type="button">▶ Ver ahora</button>
+          <button id="btnSaveInstant" class="btn-green" type="button">★ Guardar</button>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <input id="instantName" type="text" placeholder="Nombre del canal (opcional)" />
+          <select id="instantListSelect"></select>
+        </div>
       </div>
-      <div class="row">
-        <textarea id="manualListBody" placeholder="Pega aquí contenido #EXTINF / M3U o líneas en formato:
+
+      <!-- Teclado QR estilo Amazon Fire TV Stick -->
+      <div id="qrPanel" class="panel">
+        <div class="panel-header">
+          <span>📱 Teclado remoto por QR (como Fire TV Stick)</span>
+          <span class="room-pill" id="roomLabel">---</span>
+        </div>
+        <div class="qr-box">
+          <div id="qrcode"></div>
+          <div style="flex:1; min-width:200px;">
+            <div style="font-weight:700; margin-bottom:4px;">Escanea con la cámara de tu móvil</div>
+            <div style="font-size:0.86rem; color:var(--muted); line-height:1.4; margin-bottom:6px;">
+              Se abrirá <strong>mando.html</strong> en tu teléfono para escribir o pegar enlaces cómodamente, buscar canales y enviarlos directos a la tele.
+            </div>
+            <div id="qrStatus" style="font-size:0.84rem; color:var(--green); font-weight:700;">Conectando sala remota...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: CANALES TDT + MIS LISTAS + CREAR LISTAS -->
+    <section class="right-guide">
+      <div class="tabs">
+        <button id="tabTdt" class="tab-btn active" type="button">TDTChannels</button>
+        <button id="tabMyLists" class="tab-btn" type="button">Mis Listas (<span id="listsCount">1</span>)</button>
+        <button id="tabCreate" class="tab-btn" type="button">＋ Añadir Lista / Canal</button>
+      </div>
+
+      <!-- Vista de exploración -->
+      <div id="guideSection">
+        <div class="row">
+          <input id="searchInput" type="search" placeholder="Buscar canal..." />
+          <select id="categorySelect">
+            <option value="ALL">Todas las categorías</option>
+          </select>
+        </div>
+        <div id="channelsList"></div>
+      </div>
+
+      <!-- Vista de creación de listas y canales manuales -->
+      <div id="createSection" class="hidden">
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-header"><span>1. Añadir lista desde URL (.m3u / .m3u8 / .json)</span></div>
+          <div class="row">
+            <input id="urlListName" type="text" placeholder="Nombre de la lista (ej. Deportes)" />
+            <input id="urlListUrl" type="text" placeholder="https://..." />
+          </div>
+          <button id="btnSaveUrlList" class="btn-amber" type="button">Descargar y guardar lista</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span>2. Crear lista manual (pegar texto o canales)</span></div>
+          <div class="row">
+            <input id="manualListName" type="text" placeholder="Nombre de la lista manual (ej. Mis Canales)" />
+          </div>
+          <div class="row">
+            <textarea id="manualListText" placeholder="Pega líneas en formato:
 Nombre del canal | https://enlace.m3u8
-Otro canal | https://otro-enlace.mp4
-(También puedes dejarlo vacío para crear la lista y añadir canales uno a uno)"></textarea>
+O formato #EXTINF / M3U estándar"></textarea>
+          </div>
+          <button id="btnSaveManualList" class="btn-green" type="button">Guardar lista manual</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span>3. Añadir un canal suelto</span></div>
+          <div class="row">
+            <input id="singleName" type="text" placeholder="Nombre del canal" />
+            <select id="singleListSelect"></select>
+          </div>
+          <div class="row">
+            <input id="singleUrl" type="text" placeholder="Enlace del canal" />
+            <button id="btnSaveSingle" class="btn-amber" type="button">Guardar canal</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span>Listas guardadas en este dispositivo</span></div>
+          <div id="savedListsManager"></div>
+        </div>
       </div>
-      <button id="btnCreateManualList" class="btn-green" type="button">Guardar lista manual</button>
-    </div>
-
-    <hr style="border:0; border-top:1px solid #263040; margin:14px 0;" />
-
-    <div class="card-title"><span>📺 Añadir un canal suelto a una lista guardada</span></div>
-    <div class="row">
-      <input id="singleChName" type="text" placeholder="Nombre del canal" />
-      <select id="singleChListSelect"></select>
-    </div>
-    <div class="row">
-      <input id="singleChUrl" type="text" placeholder="Enlace del canal (.m3u8, .mp4...)" />
-      <button id="btnAddSingleCh" class="btn-amber" type="button">Guardar canal</button>
-    </div>
-
-    <hr style="border:0; border-top:1px solid #263040; margin:14px 0;" />
-
-    <div class="card-title"><span>🗂 Tus listas guardadas en este dispositivo</span></div>
-    <div id="savedListsOverview"></div>
-  </div>
-
-  <!-- 3. EXPLORADOR DE CANALES -->
-  <div class="card">
-    <div class="row">
-      <input id="searchInput" type="search" placeholder="Buscar canal..." />
-      <select id="viewSelect">
-        <option value="ALL">Todos los canales</option>
-        <option value="TDT">TDTChannels</option>
-      </select>
-    </div>
-    <div id="channelsContainer"></div>
-  </div>
+    </section>
+  </main>
 
   <script>
     (function () {
       const TDT_JSON = "https://www.tdtchannels.com/lists/tv.json";
       const TDT_M3U8 = "https://www.tdtchannels.com/lists/tv.m3u8";
-      const STORAGE_KEY = "neostream_lists_store_v2";
+      const STORAGE_KEY = "neostream_tv_qr_v1";
+
+      // Canales base de respaldo por si la red bloquea la descarga externa al arrancar
+      const FALLBACK_TDT = [
+        { name: "La 1 (RTVE)", url: "https://rtvelivestream.akamaized.net/rtvesec/la1/la1_main.m3u8", group: "Nacionales" },
+        { name: "La 2 (RTVE)", url: "https://rtvelivestream.akamaized.net/rtvesec/la2/la2_main.m3u8", group: "Nacionales" },
+        { name: "24 Horas (RTVE)", url: "https://rtvelivestream.akamaized.net/rtvesec/24h/24h_main.m3u8", group: "Informativos" },
+        { name: "Teledeporte (RTVE)", url: "https://rtvelivestream.akamaized.net/rtvesec/tdp/tdp_main.m3u8", group: "Deportes" },
+        { name: "Canal Sur Andalucía", url: "https://cdnlive.codev8.net/rtvalive/smil:channel1.smil/playlist.m3u8", group: "Autonómicos" },
+        { name: "À Punt", url: "https://bcovlive-a.akamaihd.net/469e4389b108475a943c32520e37408a/eu-west-1/6057955885001/playlist.m3u8", group: "Autonómicos" }
+      ];
 
       const player = document.getElementById("player");
-      const statusBox = document.getElementById("statusBox");
-      const nowPlayingLabel = document.getElementById("nowPlayingLabel");
-      const container = document.getElementById("channelsContainer");
+      const statusText = document.getElementById("statusText");
+      const nowPlaying = document.getElementById("nowPlaying");
+      const channelsListEl = document.getElementById("channelsList");
       const searchInput = document.getElementById("searchInput");
-      const viewSelect = document.getElementById("viewSelect");
-      const listsCountEl = document.getElementById("listsCount");
+      const categorySelect = document.getElementById("categorySelect");
 
       let hls = null;
-      let currentPlayingUrl = "";
-      let tdtChannels = [];
+      let activeTab = "tdt";
+      let tdtChannels = FALLBACK_TDT.slice();
+      let visibleChannels = [];
+      let playingIndex = -1;
+      let currentChannel = { name: "", url: "" };
       let userLists = loadUserLists();
 
       function setStatus(msg, isError) {
-        statusBox.style.color = isError ? "#f87171" : "#34d399";
-        statusBox.textContent = msg;
+        statusText.style.color = isError ? "#f87171" : "#10b981";
+        statusText.textContent = msg;
       }
 
-      function normalizeLink(raw) {
+      function normalizeUrl(raw) {
         const s = (raw || "").trim();
         if (!s) return "";
         if (!/^https?:\/\//i.test(s)) return "https://" + s;
@@ -279,49 +431,39 @@ Otro canal | https://otro-enlace.mp4
             if (Array.isArray(parsed) && parsed.length > 0) return parsed;
           }
         } catch (err) {}
-        return [{ id: "list-default", name: "Favoritos", channels: [] }];
+        return [{ id: "favs", name: "Favoritos", channels: [] }];
       }
 
-      function persistLists() {
+      function saveUserLists() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(userLists));
         } catch (err) {}
-        syncAllListSelectors();
-        renderListsOverview();
+        updateSelectors();
+        renderListsManager();
       }
 
-      function syncAllListSelectors() {
-        listsCountEl.textContent = String(userLists.length);
-        const optionsHtml = userLists.map(function (l) {
+      function updateSelectors() {
+        document.getElementById("listsCount").textContent = String(userLists.length);
+        document.getElementById("tdtBadge").textContent = String(tdtChannels.length);
+        const opts = userLists.map(function (l) {
           return "<option value='" + escapeHtml(l.id) + "'>" + escapeHtml(l.name) + " (" + l.channels.length + ")</option>";
         }).join("");
-
-        document.getElementById("instantTargetList").innerHTML = optionsHtml;
-        document.getElementById("singleChListSelect").innerHTML = optionsHtml;
-
-        const prevView = viewSelect.value;
-        let viewOpts = "<option value='ALL'>Todos los canales</option>" +
-                       "<option value='TDT'>TDTChannels (" + tdtChannels.length + ")</option>";
-        userLists.forEach(function (l) {
-          viewOpts += "<option value='LIST:" + escapeHtml(l.id) + "'>Lista: " + escapeHtml(l.name) + " (" + l.channels.length + ")</option>";
-        });
-        viewSelect.innerHTML = viewOpts;
-        if ([].slice.call(viewSelect.options).some(function (o) { return o.value === prevView; })) {
-          viewSelect.value = prevView;
-        }
+        document.getElementById("instantListSelect").innerHTML = opts;
+        document.getElementById("singleListSelect").innerHTML = opts;
       }
 
-      function playStream(name, rawUrl) {
-        const url = normalizeLink(rawUrl);
+      function playChannel(ch, idx) {
+        const url = normalizeUrl(ch && ch.url);
         if (!url) {
-          setStatus("Pega o escribe un enlace válido primero.", true);
+          setStatus("Introduce un enlace válido.", true);
           return;
         }
-        currentPlayingUrl = url;
-        nowPlayingLabel.textContent = name || url;
+        currentChannel = { name: (ch && ch.name) || "Canal directo", url: url };
+        playingIndex = typeof idx === "number" ? idx : -1;
+        nowPlaying.textContent = currentChannel.name;
         document.getElementById("instantUrl").value = url;
-        if (name) document.getElementById("instantName").value = name;
-        setStatus("Reproduciendo: " + (name || url));
+        if (ch && ch.name) document.getElementById("instantName").value = ch.name;
+        setStatus("Conectando: " + currentChannel.name);
 
         if (hls) {
           hls.destroy();
@@ -329,30 +471,32 @@ Otro canal | https://otro-enlace.mp4
         }
 
         if (/\.m3u8($|\?)/i.test(url) && window.Hls && Hls.isSupported()) {
-          hls = new Hls();
+          hls = new Hls({ enableWorker: true });
           hls.loadSource(url);
           hls.attachMedia(player);
           hls.on(Hls.Events.MANIFEST_PARSED, function () {
+            setStatus("En vivo · " + currentChannel.name);
             player.play().catch(function () {});
           });
           hls.on(Hls.Events.ERROR, function (_, data) {
             if (data && data.fatal) {
-              setStatus("No se pudo reproducir el stream HLS directamente en el navegador.", true);
+              setStatus("Stream bloqueado o sin señal en navegador.", true);
             }
           });
         } else {
           player.src = url;
-          player.play().catch(function () {
-            setStatus("Enlace cargado. Pulsa Play en el reproductor.");
-          });
+          player.play()
+            .then(function () { setStatus("En vivo · " + currentChannel.name); })
+            .catch(function () { setStatus("Enlace listo. Pulsa Play en el vídeo."); });
         }
-        renderChannels();
+        renderGuide();
       }
 
-      function parseFlexibleText(text, listName) {
+      function parseM3uOrLines(text, defaultGroup) {
         const lines = (text || "").split(/\r?\n/);
-        const items = [];
+        const out = [];
         let pendingName = "";
+        let pendingGroup = defaultGroup || "Lista";
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i].trim();
@@ -361,30 +505,31 @@ Otro canal | https://otro-enlace.mp4
           if (line.indexOf("#EXTINF") === 0) {
             const parts = line.split(",");
             pendingName = (parts[parts.length - 1] || "Canal").trim();
+            const gMatch = line.match(/group-title="([^"]*)"/i);
+            pendingGroup = (gMatch && gMatch[1]) || defaultGroup || "Lista";
           } else if (line.charAt(0) === "#") {
             continue;
           } else if (line.indexOf("|") !== -1) {
             const segs = line.split("|");
-            const chName = (segs[0] || "Canal").trim();
-            const chUrl = normalizeLink(segs.slice(1).join("|"));
-            if (chUrl) {
-              items.push({ name: chName, url: chUrl, group: listName });
-            }
+            const nm = (segs[0] || "Canal").trim();
+            const lk = normalizeUrl(segs.slice(1).join("|"));
+            if (lk) out.push({ name: nm, url: lk, group: defaultGroup || "Lista" });
             pendingName = "";
           } else {
-            items.push({
-              name: pendingName || ("Canal " + (items.length + 1)),
-              url: normalizeLink(line),
-              group: listName
+            out.push({
+              name: pendingName || ("Canal " + (out.length + 1)),
+              url: normalizeUrl(line),
+              group: pendingGroup
             });
             pendingName = "";
+            pendingGroup = defaultGroup || "Lista";
           }
         }
-        return items;
+        return out;
       }
 
       function parseTdtJson(data) {
-        const items = [];
+        const out = [];
         const countries = (data && data.channels) || [];
         for (let i = 0; i < countries.length; i++) {
           const ambits = countries[i].ambits || [];
@@ -396,354 +541,370 @@ Otro canal | https://otro-enlace.mp4
                 return o && o.url && /^https?:\/\//i.test(o.url);
               });
               if (valid) {
-                items.push({
+                out.push({
                   name: chs[k].name || "Canal TDT",
                   url: valid.url,
-                  group: ambits[j].name || "TDTChannels",
-                  isTdt: true
+                  group: ambits[j].name || "TDTChannels"
                 });
               }
             }
           }
         }
-        return items;
+        return out;
       }
 
-      async function fetchWithProxies(url) {
-        const endpoints = [
+      async function fetchWithFallback(url) {
+        const targets = [
           url,
           "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
           "https://corsproxy.io/?" + encodeURIComponent(url)
         ];
-        for (let i = 0; i < endpoints.length; i++) {
+        for (let i = 0; i < targets.length; i++) {
           try {
-            const res = await fetch(endpoints[i], { cache: "no-store" });
+            const res = await fetch(targets[i], { cache: "no-store" });
             if (res.ok) {
               const txt = await res.text();
-              if (txt && txt.trim().length > 5) return txt;
+              if (txt && txt.trim().length > 10) return txt;
             }
           } catch (err) {}
         }
-        throw new Error("No se pudo acceder a la URL");
+        throw new Error("Sin acceso remoto");
       }
 
-      function renderListsOverview() {
-        const box = document.getElementById("savedListsOverview");
-        box.innerHTML = "";
-        userLists.forEach(function (list, idx) {
-          const row = document.createElement("div");
-          row.className = "ch-item";
-
-          const meta = document.createElement("div");
-          meta.className = "ch-meta";
-          meta.innerHTML = "<div class='ch-name'>" + escapeHtml(list.name) + "</div>" +
-                           "<div class='ch-sub'>" + list.channels.length + " canales guardados</div>";
-
-          const actions = document.createElement("div");
-          actions.style.display = "flex";
-          actions.style.gap = "6px";
-
-          const openBtn = document.createElement("button");
-          openBtn.type = "button";
-          openBtn.textContent = "Ver lista";
-          openBtn.onclick = function () {
-            viewSelect.value = "LIST:" + list.id;
-            renderChannels();
-            document.getElementById("listsManagerCard").classList.add("hidden");
-          };
-          actions.appendChild(openBtn);
-
-          if (userLists.length > 1) {
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "btn-danger";
-            delBtn.textContent = "Borrar";
-            delBtn.onclick = function () {
-              userLists.splice(idx, 1);
-              persistLists();
-              renderChannels();
-              setStatus("Lista eliminada.");
-            };
-            actions.appendChild(delBtn);
-          }
-
-          row.appendChild(meta);
-          row.appendChild(actions);
-          box.appendChild(row);
-        });
-      }
-
-      function renderChannels() {
-        const mode = viewSelect.value;
-        const q = searchInput.value.trim().toLowerCase();
-        let items = [];
-
-        if (mode === "TDT") {
-          items = tdtChannels;
-        } else if (mode.indexOf("LIST:") === 0) {
-          const targetId = mode.slice(5);
-          const found = userLists.find(function (l) { return l.id === targetId; });
-          if (found) {
-            items = found.channels.map(function (c, cIdx) {
-              return { name: c.name, url: c.url, group: found.name, _listId: found.id, _chIdx: cIdx };
-            });
-          }
-        } else {
-          userLists.forEach(function (l) {
-            l.channels.forEach(function (c, cIdx) {
-              items.push({ name: c.name, url: c.url, group: l.name, _listId: l.id, _chIdx: cIdx });
-            });
-          });
-          items = items.concat(tdtChannels);
-        }
-
-        const filtered = items.filter(function (ch) {
-          if (!q) return true;
-          return (ch.name || "").toLowerCase().indexOf(q) !== -1 ||
-                 (ch.group || "").toLowerCase().indexOf(q) !== -1;
-        });
-
-        container.innerHTML = "";
-        if (!filtered.length) {
-          container.innerHTML = "<div class='ch-item'><div class='ch-meta'><div class='ch-name'>No hay canales aquí</div><div class='ch-sub'>Pega un enlace arriba para verlo al momento o crea una lista en ＋ Crear / Guardar Listas.</div></div></div>";
-          return;
-        }
-
-        filtered.forEach(function (ch, idx) {
-          const row = document.createElement("div");
-          row.className = "ch-item" + (ch.url === currentPlayingUrl ? " playing" : "");
-
-          const meta = document.createElement("div");
-          meta.className = "ch-meta";
-          meta.innerHTML = "<div class='ch-name'>" + (idx + 1) + ". " + escapeHtml(ch.name) + "</div>" +
-                           "<div class='ch-sub'>" + escapeHtml(ch.group || "") + "</div>";
-
-          const actions = document.createElement("div");
-          actions.style.display = "flex";
-          actions.style.gap = "6px";
-
-          const playBtn = document.createElement("button");
-          playBtn.type = "button";
-          playBtn.className = "btn-amber";
-          playBtn.textContent = "▶ Ver";
-          playBtn.onclick = function () { playStream(ch.name, ch.url); };
-          actions.appendChild(playBtn);
-
-          if (ch._listId) {
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "btn-danger";
-            delBtn.textContent = "✕";
-            delBtn.title = "Quitar de la lista";
-            delBtn.onclick = function () {
-              const target = userLists.find(function (l) { return l.id === ch._listId; });
-              if (target) {
-                target.channels.splice(ch._chIdx, 1);
-                persistLists();
-                renderChannels();
-                setStatus("Canal eliminado de " + target.name);
-              }
-            };
-            actions.appendChild(delBtn);
-          } else {
-            const favBtn = document.createElement("button");
-            favBtn.type = "button";
-            favBtn.textContent = "★";
-            favBtn.title = "Guardar en lista seleccionada";
-            favBtn.onclick = function () {
-              const targetId = document.getElementById("instantTargetList").value || userLists[0].id;
-              const target = userLists.find(function (l) { return l.id === targetId; }) || userLists[0];
-              target.channels.push({ name: ch.name, url: ch.url });
-              persistLists();
-              setStatus("Guardado '" + ch.name + "' en " + target.name);
-            };
-            actions.appendChild(favBtn);
-          }
-
-          row.appendChild(meta);
-          row.appendChild(actions);
-          container.appendChild(row);
-        });
-      }
-
-      // Enlace al momento
-      document.getElementById("btnPasteUrl").onclick = async function () {
+      async function loadTdtChannels() {
+        setStatus("Actualizando lista TDTChannels...");
         try {
-          const text = await navigator.clipboard.readText();
-          if (text) {
-            document.getElementById("instantUrl").value = text.trim();
-            setStatus("Enlace pegado desde el portapapeles.");
-          }
-        } catch (err) {
-          document.getElementById("instantUrl").focus();
-          setStatus("Mantén pulsado en el cuadro y pulsa Pegar.", true);
-        }
-      };
-
-      document.getElementById("btnPlayInstant").onclick = function () {
-        playStream(
-          document.getElementById("instantName").value.trim(),
-          document.getElementById("instantUrl").value
-        );
-      };
-
-      document.getElementById("btnSaveInstant").onclick = function () {
-        const url = normalizeLink(document.getElementById("instantUrl").value);
-        if (!url) {
-          setStatus("Pega primero un enlace para poder guardarlo.", true);
-          return;
-        }
-        const name = (document.getElementById("instantName").value || "Canal guardado").trim();
-        const targetId = document.getElementById("instantTargetList").value || userLists[0].id;
-        const target = userLists.find(function (l) { return l.id === targetId; }) || userLists[0];
-        target.channels.push({ name: name, url: url });
-        persistLists();
-        viewSelect.value = "LIST:" + target.id;
-        renderChannels();
-        setStatus("Guardado '" + name + "' en la lista '" + target.name + "'.");
-      };
-
-      // Gestor de listas
-      document.getElementById("btnManageLists").onclick = function () {
-        document.getElementById("listsManagerCard").classList.toggle("hidden");
-      };
-      document.getElementById("btnCloseManager").onclick = function () {
-        document.getElementById("listsManagerCard").classList.add("hidden");
-      };
-      document.getElementById("btnMyLists").onclick = function () {
-        if (userLists.length > 0) {
-          viewSelect.value = "LIST:" + userLists[0].id;
-          renderChannels();
-          setStatus("Mostrando lista: " + userLists[0].name);
-        }
-      };
-
-      document.getElementById("subTabUrl").onclick = function () {
-        this.classList.add("active");
-        document.getElementById("subTabManual").classList.remove("active");
-        document.getElementById("panelFromUrl").classList.remove("hidden");
-        document.getElementById("panelManualList").classList.add("hidden");
-      };
-      document.getElementById("subTabManual").onclick = function () {
-        this.classList.add("active");
-        document.getElementById("subTabUrl").classList.remove("active");
-        document.getElementById("panelManualList").classList.remove("hidden");
-        document.getElementById("panelFromUrl").classList.add("hidden");
-      };
-
-      // Crear lista desde URL
-      document.getElementById("btnCreateUrlList").onclick = async function () {
-        const name = document.getElementById("urlListName").value.trim();
-        const rawUrl = document.getElementById("urlListLink").value.trim();
-        if (!name || !rawUrl) {
-          setStatus("Escribe un nombre para la lista y pega su URL.", true);
-          return;
-        }
-        setStatus("Descargando lista '" + name + "'...");
-        try {
-          const txt = await fetchWithProxies(normalizeLink(rawUrl));
-          let channels = [];
-          if (txt.trim().charAt(0) === "[" || txt.trim().charAt(0) === "{") {
-            const obj = JSON.parse(txt);
-            const arr = Array.isArray(obj) ? obj : (obj.channels || []);
-            channels = arr.filter(function (c) { return c && c.url; }).map(function (c) {
-              return { name: c.name || "Canal", url: normalizeLink(c.url) };
-            });
-          } else {
-            channels = parseFlexibleText(txt, name).map(function (c) {
-              return { name: c.name, url: c.url };
-            });
-          }
-          const newList = { id: "list-" + Date.now(), name: name, channels: channels };
-          userLists.push(newList);
-          persistLists();
-          document.getElementById("urlListName").value = "";
-          document.getElementById("urlListLink").value = "";
-          viewSelect.value = "LIST:" + newList.id;
-          renderChannels();
-          setStatus("Lista '" + name + "' guardada con " + channels.length + " canales.");
-        } catch (err) {
-          setStatus("No se pudo descargar esa URL (" + err.message + ").", true);
-        }
-      };
-
-      // Crear lista manual
-      document.getElementById("btnCreateManualList").onclick = function () {
-        const name = document.getElementById("manualListName").value.trim();
-        const body = document.getElementById("manualListBody").value;
-        if (!name) {
-          setStatus("Ponle un nombre a tu lista manual.", true);
-          return;
-        }
-        const parsed = parseFlexibleText(body, name).map(function (c) {
-          return { name: c.name, url: c.url };
-        });
-        const newList = { id: "list-" + Date.now(), name: name, channels: parsed };
-        userLists.push(newList);
-        persistLists();
-        document.getElementById("manualListName").value = "";
-        document.getElementById("manualListBody").value = "";
-        viewSelect.value = "LIST:" + newList.id;
-        renderChannels();
-        setStatus("Lista manual '" + name + "' guardada (" + parsed.length + " canales).");
-      };
-
-      // Añadir canal suelto
-      document.getElementById("btnAddSingleCh").onclick = function () {
-        const name = document.getElementById("singleChName").value.trim();
-        const url = normalizeLink(document.getElementById("singleChUrl").value);
-        const listId = document.getElementById("singleChListSelect").value;
-        if (!name || !url) {
-          setStatus("Indica nombre y enlace del canal.", true);
-          return;
-        }
-        const target = userLists.find(function (l) { return l.id === listId; }) || userLists[0];
-        target.channels.push({ name: name, url: url });
-        persistLists();
-        document.getElementById("singleChName").value = "";
-        document.getElementById("singleChUrl").value = "";
-        viewSelect.value = "LIST:" + target.id;
-        renderChannels();
-        setStatus("Canal '" + name + "' guardado en '" + target.name + "'.");
-      };
-
-      // Cargar TDTChannels
-      document.getElementById("btnLoadTdt").onclick = async function () {
-        setStatus("Cargando canales de TDTChannels...");
-        try {
-          const rawJson = await fetchWithProxies(TDT_JSON);
-          const data = JSON.parse(rawJson);
-          const list = parseTdtJson(data);
-          if (list.length) {
+          const rawJson = await fetchWithFallback(TDT_JSON);
+          const parsed = JSON.parse(rawJson);
+          const list = parseTdtJson(parsed);
+          if (list.length > 0) {
             tdtChannels = list;
-            syncAllListSelectors();
-            viewSelect.value = "TDT";
-            renderChannels();
+            updateSelectors();
+            if (activeTab === "tdt") renderGuide();
             setStatus("TDTChannels cargado (" + tdtChannels.length + " canales).");
             return;
           }
         } catch (err) {}
 
         try {
-          const rawM3u = await fetchWithProxies(TDT_M3U8);
-          tdtChannels = parseFlexibleText(rawM3u, "TDTChannels").map(function (c) {
-            return { name: c.name, url: c.url, group: "TDTChannels", isTdt: true };
+          const rawM3u = await fetchWithFallback(TDT_M3U8);
+          const list2 = parseM3uOrLines(rawM3u, "TDTChannels");
+          if (list2.length > 0) {
+            tdtChannels = list2;
+            updateSelectors();
+            if (activeTab === "tdt") renderGuide();
+            setStatus("TDTChannels cargado (" + tdtChannels.length + " canales).");
+            return;
+          }
+        } catch (err2) {}
+
+        updateSelectors();
+        if (activeTab === "tdt") renderGuide();
+        setStatus("Mostrando canales TDT base (" + tdtChannels.length + ").");
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.getElementById("tabTdt").classList.toggle("active", tab === "tdt");
+        document.getElementById("tabMyLists").classList.toggle("active", tab === "lists");
+        document.getElementById("tabCreate").classList.toggle("active", tab === "create");
+
+        if (tab === "create") {
+          document.getElementById("guideSection").classList.add("hidden");
+          document.getElementById("createSection").classList.remove("hidden");
+          updateSelectors();
+          renderListsManager();
+        } else {
+          document.getElementById("createSection").classList.add("hidden");
+          document.getElementById("guideSection").classList.remove("hidden");
+          categorySelect.value = "ALL";
+          renderGuide();
+        }
+      }
+
+      function renderGuide() {
+        if (activeTab === "create") return;
+
+        let source = [];
+        if (activeTab === "tdt") {
+          source = tdtChannels;
+        } else {
+          userLists.forEach(function (l) {
+            l.channels.forEach(function (c, cIdx) {
+              source.push({
+                name: c.name,
+                url: c.url,
+                group: l.name,
+                _listId: l.id,
+                _chIdx: cIdx
+              });
+            });
           });
-          syncAllListSelectors();
-          viewSelect.value = "TDT";
-          renderChannels();
-          setStatus("TDTChannels cargado desde M3U8 (" + tdtChannels.length + " canales).");
-        } catch (err2) {
-          setStatus("No se pudo conectar con TDTChannels (" + err2.message + ").", true);
+        }
+
+        const prevCat = categorySelect.value;
+        const groups = Array.from(new Set(source.map(function (i) { return i.group; }).filter(Boolean)));
+        categorySelect.innerHTML = "<option value='ALL'>Todas (" + source.length + ")</option>" +
+          groups.map(function (g) {
+            return "<option value='" + escapeHtml(g) + "'>" + escapeHtml(g) + "</option>";
+          }).join("");
+        if (groups.indexOf(prevCat) !== -1) categorySelect.value = prevCat;
+
+        const q = searchInput.value.trim().toLowerCase();
+        const selectedCat = categorySelect.value;
+
+        visibleChannels = source.filter(function (ch) {
+          const okCat = selectedCat === "ALL" || ch.group === selectedCat;
+          const okQuery = !q ||
+            (ch.name || "").toLowerCase().indexOf(q) !== -1 ||
+            (ch.group || "").toLowerCase().indexOf(q) !== -1;
+          return okCat && okQuery;
+        });
+
+        channelsListEl.innerHTML = "";
+        if (!visibleChannels.length) {
+          channelsListEl.innerHTML = "<div class='ch-row'><div class='ch-info'><div class='ch-name'>No hay canales aquí</div><div class='ch-group'>Usa ＋ Añadir Lista / Canal o envía un enlace desde el QR.</div></div></div>";
+          return;
+        }
+
+        visibleChannels.forEach(function (ch, idx) {
+          const row = document.createElement("div");
+          row.className = "ch-row" + (ch.url === currentChannel.url ? " active-ch" : "");
+
+          const info = document.createElement("div");
+          info.className = "ch-info";
+          info.innerHTML = "<div class='ch-name'>" + (idx + 1) + ". " + escapeHtml(ch.name) + "</div>" +
+                           "<div class='ch-group'>" + escapeHtml(ch.group || "") + "</div>";
+
+          const btns = document.createElement("div");
+          btns.style.display = "flex";
+          btns.style.gap = "6px";
+
+          const playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.className = "btn-amber";
+          playBtn.textContent = "▶ Ver";
+          playBtn.onclick = function () { playChannel(ch, idx); };
+          btns.appendChild(playBtn);
+
+          if (ch._listId) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-red";
+            delBtn.textContent = "✕";
+            delBtn.onclick = function () {
+              const target = userLists.find(function (l) { return l.id === ch._listId; });
+              if (target) {
+                target.channels.splice(ch._chIdx, 1);
+                saveUserLists();
+                renderGuide();
+              }
+            };
+            btns.appendChild(delBtn);
+          } else {
+            const favBtn = document.createElement("button");
+            favBtn.type = "button";
+            favBtn.textContent = "★";
+            favBtn.onclick = function () {
+              const targetId = document.getElementById("instantListSelect").value || userLists[0].id;
+              const target = userLists.find(function (l) { return l.id === targetId; }) || userLists[0];
+              target.channels.push({ name: ch.name, url: ch.url });
+              saveUserLists();
+              setStatus("Guardado '" + ch.name + "' en " + target.name);
+            };
+            btns.appendChild(favBtn);
+          }
+
+          row.appendChild(info);
+          row.appendChild(btns);
+          channelsListEl.appendChild(row);
+        });
+      }
+
+      function renderListsManager() {
+        const box = document.getElementById("savedListsManager");
+        box.innerHTML = "";
+        userLists.forEach(function (l, idx) {
+          const row = document.createElement("div");
+          row.className = "ch-row";
+          row.innerHTML = "<div class='ch-info'><div class='ch-name'>" + escapeHtml(l.name) + "</div><div class='ch-group'>" + l.channels.length + " canales</div></div>";
+          if (userLists.length > 1) {
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn-red";
+            del.textContent = "Borrar";
+            del.onclick = function () {
+              userLists.splice(idx, 1);
+              saveUserLists();
+              renderGuide();
+            };
+            row.appendChild(del);
+          }
+          box.appendChild(row);
+        });
+      }
+
+      // Botones principales
+      document.getElementById("btnReloadTdt").onclick = loadTdtChannels;
+      document.getElementById("tabTdt").onclick = function () { switchTab("tdt"); };
+      document.getElementById("tabMyLists").onclick = function () { switchTab("lists"); };
+      document.getElementById("tabCreate").onclick = function () { switchTab("create"); };
+      document.getElementById("btnToggleLists").onclick = function () {
+        switchTab(activeTab === "create" ? "tdt" : "create");
+      };
+      document.getElementById("btnToggleQr").onclick = function () {
+        document.getElementById("qrPanel").classList.toggle("hidden");
+      };
+
+      searchInput.oninput = renderGuide;
+      categorySelect.onchange = renderGuide;
+
+      document.getElementById("btnPrev").onclick = function () {
+        if (!visibleChannels.length) return;
+        const i = playingIndex <= 0 ? visibleChannels.length - 1 : playingIndex - 1;
+        playChannel(visibleChannels[i], i);
+      };
+      document.getElementById("btnNext").onclick = function () {
+        if (!visibleChannels.length) return;
+        const i = (playingIndex + 1) % visibleChannels.length;
+        playChannel(visibleChannels[i], i);
+      };
+
+      document.getElementById("btnPlayInstant").onclick = function () {
+        playChannel({
+          name: document.getElementById("instantName").value.trim() || "Enlace directo",
+          url: document.getElementById("instantUrl").value
+        });
+      };
+
+      document.getElementById("btnSaveInstant").onclick = function () {
+        const url = normalizeUrl(document.getElementById("instantUrl").value);
+        if (!url) { setStatus("Pega un enlace primero.", true); return; }
+        const name = document.getElementById("instantName").value.trim() || "Canal guardado";
+        const targetId = document.getElementById("instantListSelect").value || userLists[0].id;
+        const target = userLists.find(function (l) { return l.id === targetId; }) || userLists[0];
+        target.channels.push({ name: name, url: url });
+        saveUserLists();
+        setStatus("Guardado '" + name + "' en " + target.name);
+      };
+
+      document.getElementById("btnSaveCurrent").onclick = function () {
+        if (!currentChannel.url) return;
+        const targetId = document.getElementById("instantListSelect").value || userLists[0].id;
+        const target = userLists.find(function (l) { return l.id === targetId; }) || userLists[0];
+        target.channels.push({ name: currentChannel.name, url: currentChannel.url });
+        saveUserLists();
+        setStatus("★ Guardado '" + currentChannel.name + "' en " + target.name);
+      };
+
+      // Guardar lista desde URL
+      document.getElementById("btnSaveUrlList").onclick = async function () {
+        const name = document.getElementById("urlListName").value.trim();
+        const url = normalizeUrl(document.getElementById("urlListUrl").value);
+        if (!name || !url) { setStatus("Indica nombre y URL de la lista.", true); return; }
+        setStatus("Descargando lista...");
+        try {
+          const txt = await fetchWithFallback(url);
+          let chs = [];
+          if (txt.trim().charAt(0) === "[" || txt.trim().charAt(0) === "{") {
+            const obj = JSON.parse(txt);
+            const arr = Array.isArray(obj) ? obj : (obj.channels || []);
+            chs = arr.filter(function (c) { return c && c.url; }).map(function (c) {
+              return { name: c.name || "Canal", url: normalizeUrl(c.url) };
+            });
+          } else {
+            chs = parseM3uOrLines(txt, name).map(function (c) { return { name: c.name, url: c.url }; });
+          }
+          userLists.push({ id: "list-" + Date.now(), name: name, channels: chs });
+          saveUserLists();
+          document.getElementById("urlListName").value = "";
+          document.getElementById("urlListUrl").value = "";
+          switchTab("lists");
+          setStatus("Lista '" + name + "' guardada (" + chs.length + " canales).");
+        } catch (err) {
+          setStatus("No se pudo descargar la lista (" + err.message + ").", true);
         }
       };
 
-      searchInput.oninput = renderChannels;
-      viewSelect.onchange = renderChannels;
+      // Guardar lista manual
+      document.getElementById("btnSaveManualList").onclick = function () {
+        const name = document.getElementById("manualListName").value.trim();
+        const text = document.getElementById("manualListText").value;
+        if (!name) { setStatus("Pon un nombre a la lista manual.", true); return; }
+        const chs = parseM3uOrLines(text, name).map(function (c) { return { name: c.name, url: c.url }; });
+        userLists.push({ id: "list-" + Date.now(), name: name, channels: chs });
+        saveUserLists();
+        document.getElementById("manualListName").value = "";
+        document.getElementById("manualListText").value = "";
+        switchTab("lists");
+        setStatus("Lista manual '" + name + "' guardada (" + chs.length + " canales).");
+      };
 
-      syncAllListSelectors();
-      renderListsOverview();
-      renderChannels();
+      // Guardar canal suelto
+      document.getElementById("btnSaveSingle").onclick = function () {
+        const name = document.getElementById("singleName").value.trim();
+        const url = normalizeUrl(document.getElementById("singleUrl").value);
+        const listId = document.getElementById("singleListSelect").value;
+        if (!name || !url) { setStatus("Indica nombre y enlace del canal.", true); return; }
+        const target = userLists.find(function (l) { return l.id === listId; }) || userLists[0];
+        target.channels.push({ name: name, url: url });
+        saveUserLists();
+        document.getElementById("singleName").value = "";
+        document.getElementById("singleUrl").value = "";
+        switchTab("lists");
+        setStatus("Canal '" + name + "' guardado en " + target.name);
+      };
+
+      // Sistema QR Teclado Remoto tipo Amazon Fire TV Stick
+      const roomCode = "tv-" + Math.random().toString(36).slice(2, 7);
+      document.getElementById("roomLabel").textContent = roomCode;
+
+      function initQrRemote() {
+        const mandoUrl = new URL("mando.html", window.location.href);
+        mandoUrl.searchParams.set("room", roomCode);
+        if (window.QRCode) {
+          new QRCode(document.getElementById("qrcode"), {
+            text: mandoUrl.toString(),
+            width: 140,
+            height: 140
+          });
+        }
+        const topic = encodeURIComponent("neostream-fire-" + roomCode);
+        const sse = new EventSource("https://ntfy.sh/" + topic + "/sse");
+        sse.onopen = function () {
+          document.getElementById("qrStatus").textContent = "Conectado · Listo para recibir texto/enlaces del móvil";
+        };
+        sse.onmessage = function (ev) {
+          try {
+            const msgObj = JSON.parse(ev.data);
+            if (!msgObj.message) return;
+            const cmd = JSON.parse(msgObj.message);
+
+            if (cmd.type === "search") {
+              searchInput.value = cmd.text || "";
+              renderGuide();
+              setStatus("Búsqueda desde móvil: " + (cmd.text || ""));
+            } else if (cmd.type === "play" && cmd.url) {
+              if (cmd.save) {
+                const target = userLists[0];
+                target.channels.push({ name: cmd.name || "Canal QR", url: normalizeUrl(cmd.url) });
+                saveUserLists();
+              }
+              playChannel({ name: cmd.name || "Enviado desde móvil", url: cmd.url });
+            } else if (cmd.type === "nav") {
+              if (cmd.action === "prev") document.getElementById("btnPrev").click();
+              if (cmd.action === "next") document.getElementById("btnNext").click();
+              if (cmd.action === "tdt") switchTab("tdt");
+              if (cmd.action === "lists") switchTab("lists");
+            }
+          } catch (err) {}
+        };
+      }
+
+      updateSelectors();
+      renderGuide();
+      initQrRemote();
+      loadTdtChannels();
     })();
   </script>
 </body>

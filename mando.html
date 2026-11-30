@@ -2,170 +2,141 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeoStream Mando TV</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mando QR · NeoStream TV</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0b0d10;
-      color: #f1f5f9;
-      padding: 18px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #080b10;
+      color: #f8fafc;
+      padding: 16px;
     }
     .card {
-      max-width: 480px;
-      margin: 0 auto;
-      background: #12161c;
-      border: 1px solid #27303d;
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      background: #111621;
+      border: 1px solid #263247;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
     }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .badge {
-      background: #f59e0b;
-      color: #0b0d10;
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 4px 9px;
-      border-radius: 6px;
-    }
-    label {
-      font-size: 0.85rem;
-      color: #94a3b8;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    input[type="text"], input[type="url"] {
-      background: #0b0d10;
-      color: #f1f5f9;
-      border: 1px solid #27303d;
-      border-radius: 9px;
+    h2 { margin: 0 0 6px; font-size: 1.15rem; color: #f59e0b; }
+    .sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
+    input, button {
+      width: 100%;
       padding: 12px;
-      font-size: 1rem;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-    button {
-      border: none;
       border-radius: 9px;
-      padding: 13px 15px;
-      font-size: 0.98rem;
-      font-weight: 700;
-      cursor: pointer;
+      border: 1px solid #263247;
+      background: #171e2c;
+      color: #f8fafc;
+      font-size: 1rem;
+      margin-bottom: 10px;
     }
-    .btn-paste {
-      background: #1e2530;
-      color: #f1f5f9;
-      border: 1px solid #334155;
-    }
-    .btn-send {
-      background: #f59e0b;
-      color: #0b0d10;
-      flex: 1;
-    }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      color: #cbd5e1;
-    }
-    #status {
-      min-height: 22px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
+    button { font-weight: 800; cursor: pointer; }
+    .btn-amber { background: #f59e0b; color: #080b10; border-color: #f59e0b; }
+    .btn-green { background: #10b981; color: #052017; border-color: #10b981; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .status { font-size: 0.88rem; color: #34d399; font-weight: 700; min-height: 20px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="header">
-      <strong>NeoStream · Enviar a TV</strong>
-      <span id="roomTag" class="badge">Sin sala</span>
+    <h2>📱 Teclado QR · NeoStream TV</h2>
+    <div class="sub">Sala conectada: <strong id="roomShow" style="color:#f59e0b;">---</strong></div>
+    <div id="status" class="status">Listo para enviar a la tele</div>
+  </div>
+
+  <div class="card">
+    <h2>1. Enviar enlace a la TV</h2>
+    <input id="chName" type="text" placeholder="Nombre del canal (opcional)" />
+    <input id="chUrl" type="text" placeholder="Pega aquí el enlace .m3u8 o .mp4" />
+    <button id="btnPaste" type="button">📋 Pegar enlace del portapapeles</button>
+    <button id="btnSendPlay" class="btn-amber" type="button">▶ Ver ahora en la TV</button>
+    <button id="btnSendSave" class="btn-green" type="button">★ Ver y guardar en Favoritos</button>
+  </div>
+
+  <div class="card">
+    <h2>2. Teclado buscador en la TV</h2>
+    <input id="searchRemote" type="search" placeholder="Escribe para buscar canal en la TV..." />
+  </div>
+
+  <div class="card">
+    <h2>3. Control rápido</h2>
+    <div class="grid2">
+      <button id="btnPrev" type="button">⏮ Canal Ant.</button>
+      <button id="btnNext" type="button">Canal Sig. ⏭</button>
+      <button id="btnTabTdt" type="button">📺 Ver TDT</button>
+      <button id="btnTabLists" type="button">📂 Mis Listas</button>
     </div>
-
-    <label>
-      Nombre del canal (opcional)
-      <input id="chName" type="text" placeholder="Ej. Canal Deportes HD" />
-    </label>
-
-    <label>
-      Enlace del stream (.m3u8, .mp4...)
-      <div class="row">
-        <input id="chUrl" type="url" placeholder="https://..." style="flex:1;" autofocus />
-        <button id="pasteBtn" class="btn-paste" type="button">Pegar</button>
-      </div>
-    </label>
-
-    <label class="check-row" style="flex-direction:row;">
-      <input id="saveCheck" type="checkbox" checked />
-      <span>Guardar también en Mis Listas de la TV</span>
-    </label>
-
-    <button id="sendBtn" class="btn-send" type="button">Enviar y reproducir en la TV</button>
-    <div id="status"></div>
   </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const room = params.get("room");
-    const roomTag = document.getElementById("roomTag");
-    const statusEl = document.getElementById("status");
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const room = (params.get("room") || "").trim();
+      const statusEl = document.getElementById("status");
+      document.getElementById("roomShow").textContent = room || "Sin sala";
 
-    if (room) roomTag.textContent = room;
-
-    document.getElementById("pasteBtn").addEventListener("click", async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text) document.getElementById("chUrl").value = text.trim();
-      } catch (_) {
-        statusEl.style.color = "#f59e0b";
-        statusEl.textContent = "Mantén pulsado el campo de enlace y pulsa Pegar.";
-      }
-    });
-
-    document.getElementById("sendBtn").addEventListener("click", async () => {
-      const url = document.getElementById("chUrl").value.trim();
-      const name = document.getElementById("chName").value.trim() || "Canal desde móvil";
-      const save = document.getElementById("saveCheck").checked;
-
-      if (!room) {
-        statusEl.style.color = "#f87171";
-        statusEl.textContent = "Escanea de nuevo el QR desde la TV.";
-        return;
-      }
-      if (!url) {
-        statusEl.style.color = "#f87171";
-        statusEl.textContent = "Escribe o pega primero un enlace.";
-        return;
+      async function sendCmd(payload) {
+        if (!room) {
+          statusEl.style.color = "#f87171";
+          statusEl.textContent = "Escanea de nuevo el QR desde la TV.";
+          return;
+        }
+        try {
+          const topic = encodeURIComponent("neostream-fire-" + room);
+          await fetch("https://ntfy.sh/" + topic, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          statusEl.style.color = "#34d399";
+          statusEl.textContent = "Enviado a la TV ✓";
+        } catch (err) {
+          statusEl.style.color = "#f87171";
+          statusEl.textContent = "Error al enviar.";
+        }
       }
 
-      statusEl.style.color = "#f59e0b";
-      statusEl.textContent = "Enviando a la TV...";
+      document.getElementById("btnPaste").onclick = async function () {
+        try {
+          const txt = await navigator.clipboard.readText();
+          if (txt) {
+            document.getElementById("chUrl").value = txt.trim();
+            statusEl.textContent = "Enlace pegado";
+          }
+        } catch (e) {
+          document.getElementById("chUrl").focus();
+        }
+      };
 
-      try {
-        const topic = encodeURIComponent("neostream-iptv-" + room);
-        await fetch(`https://ntfy.sh/${topic}`, {
-          method: "POST",
-          body: JSON.stringify({ name, url, save })
-        });
-        statusEl.style.color = "#10b981";
-        statusEl.textContent = "✓ Enviado. Debería empezar en la TV.";
-      } catch (_) {
-        statusEl.style.color = "#f87171";
-        statusEl.textContent = "Error al enviar. Revisa tu conexión.";
-      }
-    });
+      document.getElementById("btnSendPlay").onclick = function () {
+        const url = document.getElementById("chUrl").value.trim();
+        const name = document.getElementById("chName").value.trim();
+        if (!url) return;
+        sendCmd({ type: "play", url: url, name: name, save: false });
+      };
+
+      document.getElementById("btnSendSave").onclick = function () {
+        const url = document.getElementById("chUrl").value.trim();
+        const name = document.getElementById("chName").value.trim() || "Canal QR";
+        if (!url) return;
+        sendCmd({ type: "play", url: url, name: name, save: true });
+      };
+
+      let timer = null;
+      document.getElementById("searchRemote").oninput = function (e) {
+        clearTimeout(timer);
+        const val = e.target.value;
+        timer = setTimeout(function () {
+          sendCmd({ type: "search", text: val });
+        }, 250);
+      };
+
+      document.getElementById("btnPrev").onclick = function () { sendCmd({ type: "nav", action: "prev" }); };
+      document.getElementById("btnNext").onclick = function () { sendCmd({ type: "nav", action: "next" }); };
+      document.getElementById("btnTabTdt").onclick = function () { sendCmd({ type: "nav", action: "tdt" }); };
+      document.getElementById("btnTabLists").onclick = function () { sendCmd({ type: "nav", action: "lists" }); };
+    })();
   </script>
 </body>
 </html>
