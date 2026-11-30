@@ -31,13 +31,11 @@
       overflow-x: hidden;
     }
 
-    /* Foco de alto contraste para mando de TV / D-pad */
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
       outline: 3px solid var(--amber);
       outline-offset: 2px;
     }
 
-    /* Top Bar estilo TiviMate */
     .topbar {
       display: flex;
       align-items: center;
@@ -75,7 +73,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Dropdown de opciones */
     .dropdown { position: relative; }
     .btn {
       background: var(--bg-card);
@@ -89,6 +86,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
     }
     .btn:hover { background: var(--bg-hover); }
     .btn-amber {
@@ -102,11 +100,6 @@
       background: rgba(16, 185, 129, 0.16);
       color: #34d399;
       border-color: rgba(16, 185, 129, 0.45);
-    }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.4);
     }
 
     .dropdown-menu {
@@ -141,7 +134,6 @@
     }
     .dropdown-item:hover { background: var(--bg-hover); color: var(--amber); }
 
-    /* Layout responsive: Vertical, Horizontal y TV */
     .workspace {
       display: grid;
       grid-template-columns: 1fr;
@@ -165,7 +157,6 @@
       }
     }
 
-    /* Reproductor + OSD */
     .player-column {
       background: #07090c;
       display: flex;
@@ -230,7 +221,6 @@
       gap: 6px;
     }
 
-    /* Barra rápida de enlace directo */
     .quick-bar {
       padding: 12px 14px;
       display: grid;
@@ -253,7 +243,6 @@
       width: 100%;
     }
 
-    /* Columna derecha: Listas y Canales */
     .guide-column {
       background: var(--bg-main);
       display: flex;
@@ -371,7 +360,6 @@
     }
     .icon-btn:hover { border-color: var(--amber); color: var(--amber); }
 
-    /* Secciones de gestión */
     .panel-box {
       margin: 10px 12px;
       padding: 12px;
@@ -426,7 +414,6 @@
 </head>
 <body>
 
-  <!-- Barra superior -->
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">IPTV</span>
@@ -450,7 +437,6 @@
   </header>
 
   <main class="workspace">
-    <!-- Columna Izquierda: Reproductor -->
     <section class="player-column">
       <div class="video-shell">
         <video id="videoPlayer" controls playsinline autoplay></video>
@@ -470,7 +456,6 @@
         </div>
       </div>
 
-      <!-- Barra rápida para pegar enlace y reproducir/guardar -->
       <div class="quick-bar">
         <input id="quickNameInput" type="text" placeholder="Nombre (opcional)..." />
         <input id="quickUrlInput" type="url" placeholder="Pega enlace .m3u8, .mp4 o stream..." />
@@ -480,7 +465,6 @@
         </div>
       </div>
 
-      <!-- Panel QR para TV -->
       <div id="qrSection" class="panel-box">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <h3 class="panel-title">📱 Mando QR para TV (escribir / pegar desde móvil)</h3>
@@ -499,7 +483,6 @@
       </div>
     </section>
 
-    <!-- Columna Derecha: Listas y Canales -->
     <section class="guide-column">
       <nav class="tabs-bar">
         <button class="tab-btn active" type="button" data-tab="tdt">TDTChannels</button>
@@ -508,7 +491,6 @@
         <button class="tab-btn" type="button" data-tab="add">＋ Añadir Lista / Canal</button>
       </nav>
 
-      <!-- Filtros comunes -->
       <div id="filtersBar" class="filters-bar">
         <input id="searchInput" type="search" placeholder="Buscar canal..." />
         <select id="groupSelect">
@@ -516,12 +498,9 @@
         </select>
       </div>
 
-      <!-- Vista: Lista de canales (TDT, Mis Listas o Carpeta) -->
       <div id="channelsView" class="channel-list"></div>
 
-      <!-- Vista: Añadir listas con nombre y canales sueltos -->
       <div id="addView" class="hidden">
-        <!-- Añadir Lista IPTV con nombre -->
         <div class="panel-box">
           <h3 class="panel-title">📂 Añadir Lista IPTV con nombre</h3>
           <div class="form-grid">
@@ -538,7 +517,6 @@
           <div id="listFormStatus" class="status-msg"></div>
         </div>
 
-        <!-- Añadir Canal individual con nombre a una lista -->
         <div class="panel-box">
           <h3 class="panel-title">📺 Añadir Canal individual con nombre</h3>
           <div class="form-grid">
@@ -551,7 +529,6 @@
           <div id="chFormStatus" class="status-msg"></div>
         </div>
 
-        <!-- Gestión de listas guardadas -->
         <div class="panel-box">
           <h3 class="panel-title">🗂 Listas guardadas en este dispositivo</h3>
           <div id="savedListsManager" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -582,9 +559,6 @@
     let currentVisibleList = [];
     let currentPlayingIndex = -1;
     let currentStream = { name: "", url: "", group: "" };
-
-    // Estructura de listas personalizadas guardadas en localStorage:
-    // [{ id: "default", name: "Favoritos", sourceUrl: "", channels: [...] }]
     let userLists = loadUserLists();
 
     function loadUserLists() {
@@ -604,7 +578,6 @@
       renderSavedListsManager();
     }
 
-    // Reloj superior
     function updateClock() {
       const now = new Date();
       document.getElementById("clockPill").textContent =
@@ -613,7 +586,6 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    // Dropdown opciones
     const menuToggleBtn = document.getElementById("menuToggleBtn");
     const dropdownMenu = document.getElementById("dropdownMenu");
     menuToggleBtn.addEventListener("click", (e) => {
@@ -639,7 +611,6 @@
       }
     });
 
-    // Reproducción HLS / Nativa
     function playChannel(ch, index = -1) {
       if (!ch || !ch.url) return;
       currentStream = { name: ch.name || "Canal directo", url: ch.url, group: ch.group || "" };
@@ -724,40 +695,56 @@
       streamStatusEl.textContent = "★ Canal guardado";
     });
 
-    // Cargar TDTChannels tv.json
+    function extractChannelsFromTdtData(data) {
+      const items = [];
+      if (Array.isArray(data.channels)) {
+        data.channels.forEach((country) => {
+          if (Array.isArray(country.ambits)) {
+            country.ambits.forEach((ambit) => {
+              (ambit.channels || []).forEach((ch) => {
+                const opts = Array.isArray(ch.options) ? ch.options : [];
+                const validOpt = opts.find((o) => o && o.url && o.url.startsWith("http"));
+                if (validOpt) {
+                  items.push({
+                    name: ch.name || "Canal TDT",
+                    url: validOpt.url,
+                    logo: ch.logo || "",
+                    group: ambit.name || country.name || "TDTChannels"
+                  });
+                }
+              });
+            });
+          } else if (country.url) {
+            items.push({
+              name: country.name || "Canal TDT",
+              url: country.url,
+              logo: country.logo || "",
+              group: country.group || "TDTChannels"
+            });
+          }
+        });
+      }
+      return items;
+    }
+
     async function fetchTdtChannels() {
       streamStatusEl.textContent = "Cargando TDTChannels...";
       try {
-        const res = await fetch(TDT_JSON_URL);
+        const res = await fetch(TDT_JSON_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const items = [];
-        (data.channels || []).forEach((country) => {
-          (country.ambits || []).forEach((ambit) => {
-            (ambit.channels || []).forEach((ch) => {
-              const validOpt = (ch.options || []).find((o) => o.url && o.url.startsWith("http"));
-              if (validOpt) {
-                items.push({
-                  name: ch.name,
-                  url: validOpt.url,
-                  logo: ch.logo || "",
-                  group: ambit.name || "General"
-                });
-              }
-            });
-          });
-        });
-        tdtChannels = items;
-        streamStatusEl.textContent = `TDTChannels: ${items.length} canales`;
-      } catch (_) {
-        streamStatusEl.textContent = "No se pudo descargar tv.json";
+        tdtChannels = extractChannelsFromTdtData(data);
+        streamStatusEl.textContent = `TDTChannels: ${tdtChannels.length} canales`;
+      } catch (err) {
+        streamStatusEl.textContent = "Error cargando TDTChannels (revisa red/CORS)";
       }
       if (activeTab === "tdt") renderActiveTab();
     }
 
-    // Cargar carpeta fija en GitHub: canales/mis-canales.json
     async function fetchGithubFolderChannels() {
       try {
         const res = await fetch(GITHUB_FOLDER_URL + "?t=" + Date.now());
+        if (!res.ok) return;
         const data = await res.json();
         const normalized = [];
         if (Array.isArray(data)) {
@@ -783,10 +770,8 @@
       if (activeTab === "folder") renderActiveTab();
     }
 
-    // Parsear lista M3U / M3U8 externa
     function parseM3U(text, listName) {
-      const lines = text.split(/?
-/);
+      const lines = text.split(/\r?\n/);
       const result = [];
       let pending = null;
       for (const rawLine of lines) {
@@ -813,7 +798,6 @@
       return result;
     }
 
-    // Crear nueva lista con nombre
     document.getElementById("createListBtn").addEventListener("click", async () => {
       const name = document.getElementById("newListName").value.trim();
       const type = document.getElementById("newListType").value;
@@ -870,7 +854,6 @@
       status.textContent = `Lista "${name}" guardada (${importedChannels.length} canales).`;
     });
 
-    // Añadir canal individual a lista elegida
     document.getElementById("createChannelBtn").addEventListener("click", () => {
       const name = document.getElementById("newChName").value.trim();
       const url = document.getElementById("newChUrl").value.trim();
@@ -955,7 +938,6 @@
       a.click();
     }
 
-    // Pestañas y renderizado de lista
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -996,7 +978,6 @@
         });
       }
 
-      // Poblar selector de categorías / listas
       const currentGroup = groupSelect.value;
       const groups = [...new Set(baseItems.map((i) => i.group).filter(Boolean))];
       groupSelect.innerHTML = `<option value="ALL">Todas (${baseItems.length})</option>`;
@@ -1019,7 +1000,10 @@
 
       channelsView.innerHTML = "";
       if (!currentVisibleList.length) {
-        channelsView.innerHTML = `<div class="panel-box" style="color:var(--text-muted);">No hay canales en este apartado todavía.</div>`;
+        const msg = activeTab === "tdt"
+          ? "No se han podido cargar los canales de TDTChannels (pulsa Actualizar en Opciones o revisa la red)."
+          : "No hay canales en este apartado todavía.";
+        channelsView.innerHTML = `<div class="panel-box" style="color:var(--text-muted);">${msg}</div>`;
         return;
       }
 
@@ -1077,7 +1061,6 @@
       });
     }
 
-    // QR TV <-> Móvil (mando.html)
     const roomCode = "tv-" + Math.random().toString(36).substring(2, 7);
     document.getElementById("roomLabel").textContent = roomCode;
     let qrBuilt = false;
@@ -1120,11 +1103,13 @@
       if (shouldShow && !qrBuilt) {
         const mandoUrl = new URL("mando.html", window.location.href);
         mandoUrl.searchParams.set("room", roomCode);
-        new QRCode(document.getElementById("qrcode"), {
-          text: mandoUrl.toString(),
-          width: 140,
-          height: 140
-        });
+        if (window.QRCode) {
+          new QRCode(document.getElementById("qrcode"), {
+            text: mandoUrl.toString(),
+            width: 140,
+            height: 140
+          });
+        }
         qrBuilt = true;
         startRoomListener();
       }
@@ -1132,7 +1117,6 @@
 
     document.getElementById("toggleQrBtn").addEventListener("click", () => toggleQrPanel());
 
-    // Inicialización
     refreshTargetListSelect();
     fetchTdtChannels();
     fetchGithubFolderChannels();
