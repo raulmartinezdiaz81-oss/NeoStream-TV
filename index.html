@@ -409,6 +409,15 @@
       color: var(--emerald);
       min-height: 18px;
     }
+    .hint-box {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: #0d1015;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.4;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -458,7 +467,7 @@
 
       <div class="quick-bar">
         <input id="quickNameInput" type="text" placeholder="Nombre (opcional)..." />
-        <input id="quickUrlInput" type="url" placeholder="Pega enlace .m3u8, .mp4 o stream..." />
+        <input id="quickUrlInput" type="text" placeholder="Pega enlace .m3u8, .mp4 o stream..." />
         <div style="display:flex; gap:6px;">
           <button id="quickPlayBtn" class="btn btn-amber" type="button">▶ Ver</button>
           <button id="quickSaveBtn" class="btn" type="button" title="Guardar en una lista">＋</button>
@@ -510,7 +519,10 @@
               <option value="empty">Lista vacía para ir metiendo canales</option>
             </select>
           </div>
-          <input id="newListUrl" type="url" placeholder="https://ejemplo.com/lista.m3u8" />
+          <input id="newListUrl" type="text" placeholder="https://www.tdtchannels.com/lists/tv.m3u8 o similar" />
+          <div class="hint-box">
+            Si una URL externa bloquea la lectura directa desde el navegador (CORS), se usará automáticamente un proxy público de lectura (`allorigins` / `corsproxy`) o podrás importar el archivo/texto.
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="createListBtn" class="btn btn-amber" type="button">Guardar lista con nombre</button>
           </div>
@@ -523,8 +535,8 @@
             <input id="newChName" type="text" placeholder="Nombre del canal" />
             <select id="targetListSelect"></select>
           </div>
-          <input id="newChUrl" type="url" placeholder="URL del canal (.m3u8, .mp4...)" />
-          <input id="newChLogo" type="url" placeholder="URL del logo (opcional)" />
+          <input id="newChUrl" type="text" placeholder="Enlace del canal (.m3u8, .mp4, etc.)" />
+          <input id="newChLogo" type="text" placeholder="URL del logo (opcional)" />
           <button id="createChannelBtn" class="btn btn-emerald" type="button">Guardar canal en la lista</button>
           <div id="chFormStatus" class="status-msg"></div>
         </div>
@@ -539,6 +551,7 @@
 
   <script>
     const TDT_JSON_URL = "https://www.tdtchannels.com/lists/tv.json";
+    const TDT_M3U8_URL = "https://www.tdtchannels.com/lists/tv.m3u8";
     const GITHUB_FOLDER_URL = "./canales/mis-canales.json";
     const STORAGE_KEY = "neostream_iptv_lists_v1";
 
@@ -560,6 +573,39 @@
     let currentPlayingIndex = -1;
     let currentStream = { name: "", url: "", group: "" };
     let userLists = loadUserLists();
+
+    function normalizeUrl(raw) {
+      let val = (raw || "").trim();
+      if (!val) return "";
+      if (!/^https?:\/\//i.test(val) && !val.startsWith("./") && !val.startsWith("../")) {
+        val = "https://" + val;
+      }
+      return val;
+    }
+
+    async function fetchTextWithFallback(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) {
+          const txt = await res.text();
+          if (txt && txt.trim().length > 0) return txt;
+        }
+      } catch (_) {}
+
+      try {
+        const proxy1 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+        const res1 = await fetch(proxy1, { cache: "no-store" });
+        if (res1.ok) {
+          const txt1 = await res1.text();
+          if (txt1 && txt1.trim().length > 0) return txt1;
+        }
+      } catch (_) {}
+
+      const proxy2 = "https://corsproxy.io/?" + encodeURIComponent(url);
+      const res2 = await fetch(proxy2, { cache: "no-store" });
+      if (!res2.ok) throw new Error("No se pudo acceder a la URL");
+      return await res2.text();
+    }
 
     function loadUserLists() {
       try {
@@ -612,24 +658,25 @@
     });
 
     function playChannel(ch, index = -1) {
-      if (!ch || !ch.url) return;
-      currentStream = { name: ch.name || "Canal directo", url: ch.url, group: ch.group || "" };
+      const cleanUrl = normalizeUrl(ch && ch.url);
+      if (!cleanUrl) return;
+      currentStream = { name: (ch && ch.name) || "Canal directo", url: cleanUrl, group: (ch && ch.group) || "" };
       currentPlayingIndex = index;
       currentTitleEl.textContent = currentStream.name;
       streamStatusEl.textContent = "Conectando...";
-      externalOpenBtn.href = ch.url;
+      externalOpenBtn.href = cleanUrl;
       document.getElementById("quickNameInput").value = currentStream.name;
-      document.getElementById("quickUrlInput").value = currentStream.url;
+      document.getElementById("quickUrlInput").value = cleanUrl;
 
       if (hlsInstance) {
         hlsInstance.destroy();
         hlsInstance = null;
       }
 
-      const isHls = ch.url.toLowerCase().includes(".m3u8");
+      const isHls = cleanUrl.toLowerCase().includes(".m3u8");
       if (isHls && window.Hls && Hls.isSupported()) {
         hlsInstance = new Hls({ enableWorker: true });
-        hlsInstance.loadSource(ch.url);
+        hlsInstance.loadSource(cleanUrl);
         hlsInstance.attachMedia(video);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
           streamStatusEl.textContent = "EN VIVO · HLS";
@@ -641,7 +688,7 @@
           }
         });
       } else {
-        video.src = ch.url;
+        video.src = cleanUrl;
         video.play()
           .then(() => { streamStatusEl.textContent = "EN VIVO · Directo"; })
           .catch(() => { streamStatusEl.textContent = "Pulsa Play o abre en Externo"; });
@@ -662,12 +709,13 @@
     });
 
     document.getElementById("quickPlayBtn").addEventListener("click", () => {
-      const url = document.getElementById("quickUrlInput").value.trim();
+      const url = normalizeUrl(document.getElementById("quickUrlInput").value);
       const name = document.getElementById("quickNameInput").value.trim() || "Enlace manual";
       if (url) playChannel({ name, url, group: "Manual" });
     });
 
-    function saveChannelToFirstOrChosenList(name, url, logo = "") {
+    function saveChannelToFirstOrChosenList(name, rawUrl, logo = "") {
+      const url = normalizeUrl(rawUrl);
       if (!url) return;
       const targetId = document.getElementById("targetListSelect").value || userLists[0].id;
       const list = userLists.find((l) => l.id === targetId) || userLists[0];
@@ -682,7 +730,7 @@
     }
 
     document.getElementById("quickSaveBtn").addEventListener("click", () => {
-      const url = document.getElementById("quickUrlInput").value.trim();
+      const url = normalizeUrl(document.getElementById("quickUrlInput").value);
       const name = document.getElementById("quickNameInput").value.trim() || "Canal guardado";
       if (!url) return;
       saveChannelToFirstOrChosenList(name, url);
@@ -727,16 +775,56 @@
       return items;
     }
 
+    function parseM3U(text, listName) {
+      const lines = text.split(/
+?
+/);
+      const result = [];
+      let pending = null;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line.startsWith("#EXTINF")) {
+          const nameMatch = line.split(",").pop().trim();
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          pending = {
+            name: nameMatch || "Canal M3U",
+            logo: logoMatch ? logoMatch[1] : "",
+            group: (groupMatch && groupMatch[1]) || listName || "M3U"
+          };
+        } else if (!line.startsWith("#")) {
+          result.push({
+            name: (pending && pending.name) || "Canal",
+            url: normalizeUrl(line),
+            logo: (pending && pending.logo) || "",
+            group: (pending && pending.group) || listName || "M3U"
+          });
+          pending = null;
+        }
+      }
+      return result;
+    }
+
     async function fetchTdtChannels() {
       streamStatusEl.textContent = "Cargando TDTChannels...";
       try {
-        const res = await fetch(TDT_JSON_URL, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const rawJson = await fetchTextWithFallback(TDT_JSON_URL);
+        const data = JSON.parse(rawJson);
         tdtChannels = extractChannelsFromTdtData(data);
-        streamStatusEl.textContent = `TDTChannels: ${tdtChannels.length} canales`;
-      } catch (err) {
-        streamStatusEl.textContent = "Error cargando TDTChannels (revisa red/CORS)";
+        if (tdtChannels.length > 0) {
+          streamStatusEl.textContent = `TDTChannels: ${tdtChannels.length} canales`;
+          if (activeTab === "tdt") renderActiveTab();
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const rawM3u = await fetchTextWithFallback(TDT_M3U8_URL);
+        tdtChannels = parseM3U(rawM3u, "TDTChannels");
+        streamStatusEl.textContent = `TDTChannels (M3U8): ${tdtChannels.length} canales`;
+      } catch (_) {
+        streamStatusEl.textContent = "No se pudo cargar TDTChannels en este entorno";
       }
       if (activeTab === "tdt") renderActiveTab();
     }
@@ -770,38 +858,10 @@
       if (activeTab === "folder") renderActiveTab();
     }
 
-    function parseM3U(text, listName) {
-      const lines = text.split(/\r?\n/);
-      const result = [];
-      let pending = null;
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        if (line.startsWith("#EXTINF")) {
-          const nameMatch = line.split(",").pop().trim();
-          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          pending = {
-            name: nameMatch || "Canal M3U",
-            logo: logoMatch ? logoMatch[1] : "",
-            group: listName
-          };
-        } else if (!line.startsWith("#")) {
-          result.push({
-            name: pending?.name || "Canal",
-            url: line,
-            logo: pending?.logo || "",
-            group: listName
-          });
-          pending = null;
-        }
-      }
-      return result;
-    }
-
     document.getElementById("createListBtn").addEventListener("click", async () => {
       const name = document.getElementById("newListName").value.trim();
       const type = document.getElementById("newListType").value;
-      const url = document.getElementById("newListUrl").value.trim();
+      const url = normalizeUrl(document.getElementById("newListUrl").value);
       const status = document.getElementById("listFormStatus");
 
       if (!name) {
@@ -820,14 +880,13 @@
         status.style.color = "#f59e0b";
         status.textContent = "Descargando lista...";
         try {
-          const res = await fetch(url);
-          const text = await res.text();
+          const text = await fetchTextWithFallback(url);
           if (text.trim().startsWith("[") || text.trim().startsWith("{")) {
             const parsed = JSON.parse(text);
             const arr = Array.isArray(parsed) ? parsed : (parsed.channels || []);
-            importedChannels = arr.filter((c) => c.url).map((c) => ({
+            importedChannels = arr.filter((c) => c && c.url).map((c) => ({
               name: c.name || "Canal",
-              url: c.url,
+              url: normalizeUrl(c.url),
               logo: c.logo || "",
               group: name
             }));
@@ -836,7 +895,7 @@
           }
         } catch (_) {
           status.style.color = "#f87171";
-          status.textContent = "No se pudo descargar la URL (revisa CORS o el enlace).";
+          status.textContent = "No se pudo leer la lista desde esa URL.";
           return;
         }
       }
@@ -856,13 +915,13 @@
 
     document.getElementById("createChannelBtn").addEventListener("click", () => {
       const name = document.getElementById("newChName").value.trim();
-      const url = document.getElementById("newChUrl").value.trim();
+      const url = normalizeUrl(document.getElementById("newChUrl").value);
       const logo = document.getElementById("newChLogo").value.trim();
       const status = document.getElementById("chFormStatus");
 
       if (!name || !url) {
         status.style.color = "#f87171";
-        status.textContent = "Indica nombre y URL del canal.";
+        status.textContent = "Indica nombre y enlace del canal.";
         return;
       }
       saveChannelToFirstOrChosenList(name, url, logo);
@@ -915,10 +974,9 @@
         btn.addEventListener("click", async () => {
           const i = Number(btn.dataset.refreshList);
           const target = userLists[i];
-          if (!target?.sourceUrl) return;
+          if (!target || !target.sourceUrl) return;
           try {
-            const res = await fetch(target.sourceUrl);
-            const text = await res.text();
+            const text = await fetchTextWithFallback(target.sourceUrl);
             target.channels = parseM3U(text, target.name);
             saveUserLists();
           } catch (_) {}
@@ -1001,7 +1059,7 @@
       channelsView.innerHTML = "";
       if (!currentVisibleList.length) {
         const msg = activeTab === "tdt"
-          ? "No se han podido cargar los canales de TDTChannels (pulsa Actualizar en Opciones o revisa la red)."
+          ? "No se han podido cargar los canales de TDTChannels. Pulsa Actualizar en Opciones o prueba a añadir https://www.tdtchannels.com/lists/tv.m3u8 en Añadir Lista."
           : "No hay canales en este apartado todavía.";
         channelsView.innerHTML = `<div class="panel-box" style="color:var(--text-muted);">${msg}</div>`;
         return;
