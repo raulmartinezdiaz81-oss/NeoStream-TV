@@ -2,1182 +2,615 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NeoStream IPTV</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    :root {
-      --bg-main: #0b0d10;
-      --bg-panel: #12161c;
-      --bg-card: #181d25;
-      --bg-hover: #212833;
-      --border: #27303d;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --amber: #f59e0b;
-      --amber-dark: #d97706;
-      --emerald: #10b981;
-      --danger: #ef4444;
-    }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg-main);
-      color: var(--text-main);
-      overflow-x: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b0d10;
+      color: #f1f5f9;
     }
-
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 3px solid var(--amber);
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
-
-    .topbar {
+    header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
       padding: 10px 14px;
-      background: #080a0d;
-      border-bottom: 1px solid var(--border);
+      background: #07090c;
+      border-bottom: 1px solid #232b38;
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 20;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      font-size: 1.05rem;
-    }
-    .brand-badge {
-      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
-      color: #0b0d10;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 900;
-    }
-    .clock-pill {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      background: var(--bg-panel);
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-    }
-
-    .dropdown { position: relative; }
+    .brand { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+    .badge { background: #f59e0b; color: #0b0d10; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: 900; }
     .btn {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
+      background: #171c24;
+      color: #f1f5f9;
+      border: 1px solid #2a3444;
       padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-    }
-    .btn:hover { background: var(--bg-hover); }
-    .btn-amber {
-      background: var(--amber);
-      color: #0b0d10;
-      border-color: var(--amber);
-      font-weight: 700;
-    }
-    .btn-amber:hover { background: var(--amber-dark); color: #fff; }
-    .btn-emerald {
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.45);
-    }
-
-    .dropdown-menu {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 245px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      box-shadow: 0 14px 34px rgba(0,0,0,0.65);
-      padding: 6px;
-      display: none;
-      flex-direction: column;
-      gap: 4px;
-      z-index: 60;
-    }
-    .dropdown-menu.open { display: flex; }
-    .dropdown-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      padding: 10px 12px;
       border-radius: 7px;
+      font-weight: 600;
       font-size: 0.9rem;
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
-    .dropdown-item:hover { background: var(--bg-hover); color: var(--amber); }
+    .btn:hover { background: #222a36; }
+    .btn-amber { background: #f59e0b; color: #0b0d10; border-color: #f59e0b; font-weight: 700; }
+    .btn-green { background: #10b981; color: #062118; border-color: #10b981; font-weight: 700; }
 
-    .workspace {
+    .layout {
       display: grid;
       grid-template-columns: 1fr;
-      min-height: calc(100vh - 53px);
     }
     @media (min-width: 820px), (orientation: landscape) and (min-width: 640px) {
-      .workspace {
-        grid-template-columns: 1.25fr 1fr;
-      }
-      .player-column {
-        position: sticky;
-        top: 53px;
-        height: calc(100vh - 53px);
-        overflow-y: auto;
-        border-right: 1px solid var(--border);
-      }
-    }
-    @media (min-width: 1280px) {
-      .workspace {
-        grid-template-columns: 1.4fr 1fr;
-      }
+      .layout { grid-template-columns: 1.25fr 1fr; align-items: start; }
+      .left-col { position: sticky; top: 53px; }
     }
 
-    .player-column {
-      background: #07090c;
-      display: flex;
-      flex-direction: column;
-    }
-    .video-shell {
-      position: relative;
-      background: #000;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: 62vh;
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      background: #000;
-      display: block;
-    }
-    .osd-bar {
+    video { width: 100%; aspect-ratio: 16/9; max-height: 58vh; background: #000; display: block; }
+    .osd {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 10px 14px;
-      background: linear-gradient(180deg, #131820, #0e1218);
-      border-bottom: 1px solid var(--border);
+      background: #12161d;
+      border-bottom: 1px solid #232b38;
     }
-    .now-playing {
+    .osd-title { font-weight: 700; font-size: 1rem; }
+    .osd-sub { font-size: 0.8rem; color: #10b981; }
+
+    .box {
+      margin: 10px 12px;
+      padding: 12px;
+      background: #12161d;
+      border: 1px solid #232b38;
+      border-radius: 9px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      min-width: 160px;
-      flex: 1;
-    }
-    .live-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      color: var(--emerald);
-      text-transform: uppercase;
-    }
-    .live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
-    }
-    .channel-title {
-      font-size: 1.02rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .osd-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .quick-bar {
-      padding: 12px 14px;
-      display: grid;
-      grid-template-columns: 1fr 1.4fr auto;
       gap: 8px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-panel);
     }
-    @media (max-width: 560px) {
-      .quick-bar { grid-template-columns: 1fr; }
-    }
-
-    input, select, textarea {
-      background: #0d1015;
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, select {
+      background: #0b0d10;
+      color: #f1f5f9;
+      border: 1px solid #2a3444;
+      border-radius: 7px;
       padding: 9px 11px;
       font-size: 0.92rem;
-      width: 100%;
+      flex: 1;
+      min-width: 140px;
     }
 
-    .guide-column {
-      background: var(--bg-main);
-      display: flex;
-      flex-direction: column;
-    }
-    .tabs-bar {
+    .tabs {
       display: flex;
       gap: 6px;
       padding: 10px 12px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
+      background: #12161d;
+      border-bottom: 1px solid #232b38;
       overflow-x: auto;
     }
-    .tab-btn {
-      background: var(--bg-card);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      padding: 8px 13px;
-      border-radius: 8px;
+    .tab {
+      background: #171c24;
+      color: #94a3b8;
+      border: 1px solid #2a3444;
+      padding: 8px 12px;
+      border-radius: 7px;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
       white-space: nowrap;
     }
-    .tab-btn.active {
-      background: var(--amber);
-      color: #0b0d10;
-      border-color: var(--amber);
-    }
+    .tab.active { background: #f59e0b; color: #0b0d10; border-color: #f59e0b; }
 
-    .filters-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #0f1318;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .channel-list {
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .ch-row {
+    .list { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      transition: background 0.15s, border-color 0.15s;
+      gap: 8px;
+      background: #171c24;
+      border: 1px solid #232b38;
+      border-radius: 8px;
+      padding: 8px 10px;
     }
-    .ch-row:hover { background: var(--bg-hover); }
-    .ch-row.playing {
-      border-color: var(--amber);
-      background: rgba(245, 158, 11, 0.1);
-    }
-    .ch-main {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: 1;
-      min-width: 0;
+    .item-play {
       background: transparent;
       border: none;
       color: inherit;
       text-align: left;
+      flex: 1;
       cursor: pointer;
       padding: 2px;
     }
-    .ch-num {
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: var(--amber);
-      min-width: 30px;
-    }
-    .ch-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 7px;
-      object-fit: contain;
-      background: #0b0d10;
-      padding: 3px;
-      flex-shrink: 0;
-    }
-    .ch-info { min-width: 0; flex: 1; }
-    .ch-name {
-      font-weight: 700;
-      font-size: 0.94rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ch-group {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-    .ch-actions {
-      display: flex;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .icon-btn {
-      background: #10141b;
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 9px;
-      cursor: pointer;
-      font-size: 0.82rem;
-    }
-    .icon-btn:hover { border-color: var(--amber); color: var(--amber); }
-
-    .panel-box {
-      margin: 10px 12px;
-      padding: 12px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .panel-title {
-      font-weight: 800;
-      font-size: 0.95rem;
-      color: var(--amber);
-      margin: 0;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    @media (max-width: 540px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
-    .qr-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-      background: #0d1015;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-    #qrcode {
-      background: #fff;
-      padding: 8px;
-      border-radius: 8px;
-      width: 156px;
-      height: 156px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .status-msg {
-      font-size: 0.84rem;
-      color: var(--emerald);
-      min-height: 18px;
-    }
-    .hint-box {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      background: #0d1015;
-      border: 1px dashed var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      line-height: 1.4;
-    }
+    .item-name { font-weight: 700; font-size: 0.92rem; }
+    .item-grp { font-size: 0.76rem; color: #94a3b8; }
     .hidden { display: none !important; }
+    #qrcode { background: #fff; padding: 8px; border-radius: 8px; width: 150px; height: 150px; }
   </style>
 </head>
 <body>
-
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">IPTV</span>
-      <span>NeoStream TV</span>
-    </div>
-
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span id="clockPill" class="clock-pill">--:--</span>
-
-      <div class="dropdown">
-        <button id="menuToggleBtn" class="btn" type="button" aria-expanded="false">☰ Opciones ▾</button>
-        <div id="dropdownMenu" class="dropdown-menu">
-          <button class="dropdown-item" type="button" data-action="reload-tdt"><span>Actualizar TDTChannels</span><span>↻</span></button>
-          <button class="dropdown-item" type="button" data-action="reload-folder"><span>Recargar carpeta GitHub</span><span>📁</span></button>
-          <button class="dropdown-item" type="button" data-action="open-qr"><span>Enviar enlace por QR (TV)</span><span>📱</span></button>
-          <button class="dropdown-item" type="button" data-action="export-json"><span>Exportar mis listas (JSON)</span><span>⬇</span></button>
-          <button class="dropdown-item" type="button" data-action="toggle-tv-mode"><span>Modo pantalla TV / Zoom</span><span>📺</span></button>
-        </div>
-      </div>
-    </div>
+  <header>
+    <div class="brand"><span class="badge">IPTV</span> NeoStream TV</div>
+    <button id="btnReloadTdt" class="btn" type="button">↻ Recargar TDT</button>
   </header>
 
-  <main class="workspace">
-    <section class="player-column">
-      <div class="video-shell">
-        <video id="videoPlayer" controls playsinline autoplay></video>
-      </div>
-
-      <div class="osd-bar">
-        <div class="now-playing">
-          <span class="live-tag"><span class="live-dot"></span> <span id="streamStatus">Listo para reproducir</span></span>
-          <div id="currentTitle" class="channel-title">Selecciona un canal o pega una URL</div>
+  <div class="layout">
+    <div class="left-col">
+      <video id="video" controls playsinline autoplay></video>
+      <div class="osd">
+        <div>
+          <div id="statusText" class="osd-sub">Iniciando...</div>
+          <div id="nowPlaying" class="osd-title">Sin canal seleccionado</div>
         </div>
-
-        <div class="osd-actions">
-          <button id="prevChBtn" class="btn" type="button" title="Canal anterior">⏮ Ant.</button>
-          <button id="nextChBtn" class="btn" type="button" title="Canal siguiente">Sig. ⏭</button>
-          <button id="saveCurrentBtn" class="btn btn-emerald" type="button">★ Guardar canal</button>
-          <a id="externalOpenBtn" class="btn" href="#" target="_blank" rel="noopener">↗ Externo</a>
+        <div class="row">
+          <button id="btnPrev" class="btn" type="button">⏮ Ant.</button>
+          <button id="btnNext" class="btn" type="button">Sig. ⏭</button>
+          <button id="btnSavePlaying" class="btn btn-green" type="button">★ Guardar</button>
         </div>
       </div>
 
-      <div class="quick-bar">
-        <input id="quickNameInput" type="text" placeholder="Nombre (opcional)..." />
-        <input id="quickUrlInput" type="text" placeholder="Pega enlace .m3u8, .mp4 o stream..." />
-        <div style="display:flex; gap:6px;">
-          <button id="quickPlayBtn" class="btn btn-amber" type="button">▶ Ver</button>
-          <button id="quickSaveBtn" class="btn" type="button" title="Guardar en una lista">＋</button>
+      <div class="box">
+        <div class="row">
+          <input id="quickName" type="text" placeholder="Nombre del enlace (opcional)" />
+          <input id="quickUrl" type="text" placeholder="Pega enlace .m3u8, .mp4 o directo" />
         </div>
-      </div>
-
-      <div id="qrSection" class="panel-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <h3 class="panel-title">📱 Mando QR para TV (escribir / pegar desde móvil)</h3>
-          <button id="toggleQrBtn" class="btn" type="button">Mostrar QR</button>
+        <div class="row">
+          <button id="btnQuickPlay" class="btn btn-amber" type="button">▶ Reproducir</button>
+          <button id="btnQuickSave" class="btn" type="button">＋ Guardar en lista</button>
+          <button id="btnToggleQr" class="btn" type="button">📱 QR Móvil</button>
         </div>
-        <div id="qrContent" class="qr-wrap hidden">
+        <div id="qrBox" class="row hidden" style="align-items:center; margin-top:6px;">
           <div id="qrcode"></div>
-          <div style="flex:1; min-width:200px; display:flex; flex-direction:column; gap:6px;">
-            <div>Sala sincronizada: <strong id="roomLabel" style="color:var(--amber);"></strong></div>
-            <div style="font-size:0.85rem; color:var(--text-muted);">
-              Escanea el código con el móvil para abrir <code>mando.html</code>, pegar el enlace y enviarlo directo a la TV.
-            </div>
-            <div style="font-size:0.8rem; color:var(--emerald);" id="qrListenStatus">Esperando conexión del móvil...</div>
+          <div style="flex:1; min-width:180px;">
+            <div>Sala: <strong id="roomId" style="color:#f59e0b;"></strong></div>
+            <div style="font-size:0.84rem; color:#94a3b8;">Escanea para abrir <code>mando.html</code> y enviar enlaces desde el móvil.</div>
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <section class="guide-column">
-      <nav class="tabs-bar">
-        <button class="tab-btn active" type="button" data-tab="tdt">TDTChannels</button>
-        <button class="tab-btn" type="button" data-tab="custom">Mis Listas y Canales</button>
-        <button class="tab-btn" type="button" data-tab="folder">Carpeta GitHub</button>
-        <button class="tab-btn" type="button" data-tab="add">＋ Añadir Lista / Canal</button>
-      </nav>
-
-      <div id="filtersBar" class="filters-bar">
-        <input id="searchInput" type="search" placeholder="Buscar canal..." />
-        <select id="groupSelect">
-          <option value="ALL">Todas las listas / categorías</option>
-        </select>
+    <div>
+      <div class="tabs">
+        <button id="tabTdt" class="tab active" type="button">TDTChannels</button>
+        <button id="tabSaved" class="tab" type="button">Mis Listas</button>
+        <button id="tabAdd" class="tab" type="button">＋ Añadir Lista / Canal</button>
       </div>
 
-      <div id="channelsView" class="channel-list"></div>
-
-      <div id="addView" class="hidden">
-        <div class="panel-box">
-          <h3 class="panel-title">📂 Añadir Lista IPTV con nombre</h3>
-          <div class="form-grid">
-            <input id="newListName" type="text" placeholder="Nombre de la lista (ej. Deportes, Cine...)" />
-            <select id="newListType">
-              <option value="url">Desde URL (.m3u8 / .m3u / .json)</option>
-              <option value="empty">Lista vacía para ir metiendo canales</option>
-            </select>
-          </div>
-          <input id="newListUrl" type="text" placeholder="https://www.tdtchannels.com/lists/tv.m3u8 o similar" />
-          <div class="hint-box">
-            Si una URL externa bloquea la lectura directa desde el navegador (CORS), se usará automáticamente un proxy público de lectura (`allorigins` / `corsproxy`) o podrás importar el archivo/texto.
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="createListBtn" class="btn btn-amber" type="button">Guardar lista con nombre</button>
-          </div>
-          <div id="listFormStatus" class="status-msg"></div>
-        </div>
-
-        <div class="panel-box">
-          <h3 class="panel-title">📺 Añadir Canal individual con nombre</h3>
-          <div class="form-grid">
-            <input id="newChName" type="text" placeholder="Nombre del canal" />
-            <select id="targetListSelect"></select>
-          </div>
-          <input id="newChUrl" type="text" placeholder="Enlace del canal (.m3u8, .mp4, etc.)" />
-          <input id="newChLogo" type="text" placeholder="URL del logo (opcional)" />
-          <button id="createChannelBtn" class="btn btn-emerald" type="button">Guardar canal en la lista</button>
-          <div id="chFormStatus" class="status-msg"></div>
-        </div>
-
-        <div class="panel-box">
-          <h3 class="panel-title">🗂 Listas guardadas en este dispositivo</h3>
-          <div id="savedListsManager" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="filterBox" class="box">
+        <div class="row">
+          <input id="searchBox" type="search" placeholder="Buscar canal..." />
+          <select id="groupBox"><option value="ALL">Todas las categorías</option></select>
         </div>
       </div>
-    </section>
-  </main>
+
+      <div id="channelList" class="list"></div>
+
+      <div id="addPanel" class="hidden">
+        <div class="box">
+          <strong style="color:#f59e0b;">Añadir Lista con nombre</strong>
+          <div class="row">
+            <input id="listNameInput" type="text" placeholder="Nombre de la lista (ej. Deportes)" />
+            <input id="listUrlInput" type="text" placeholder="URL .m3u8 / .m3u / .json (o vacío)" />
+          </div>
+          <button id="btnAddList" class="btn btn-amber" type="button">Guardar lista</button>
+          <div id="listMsg" style="font-size:0.85rem; color:#10b981;"></div>
+        </div>
+
+        <div class="box">
+          <strong style="color:#f59e0b;">Añadir Canal con nombre</strong>
+          <div class="row">
+            <input id="chNameInput" type="text" placeholder="Nombre del canal" />
+            <select id="chTargetList"></select>
+          </div>
+          <input id="chUrlInput" type="text" placeholder="Enlace del canal" />
+          <button id="btnAddChannel" class="btn btn-green" type="button">Guardar canal</button>
+          <div id="chMsg" style="font-size:0.85rem; color:#10b981;"></div>
+        </div>
+
+        <div class="box">
+          <strong style="color:#f59e0b;">Listas guardadas</strong>
+          <div id="listsSummary" class="list" style="padding:0;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
-    const TDT_JSON_URL = "https://www.tdtchannels.com/lists/tv.json";
-    const TDT_M3U8_URL = "https://www.tdtchannels.com/lists/tv.m3u8";
-    const GITHUB_FOLDER_URL = "./canales/mis-canales.json";
-    const STORAGE_KEY = "neostream_iptv_lists_v1";
+    const TDT_JSON = "https://www.tdtchannels.com/lists/tv.json";
+    const TDT_M3U8 = "https://www.tdtchannels.com/lists/tv.m3u8";
+    const STORE_KEY = "neostream_clean_v1";
 
-    const video = document.getElementById("videoPlayer");
-    const currentTitleEl = document.getElementById("currentTitle");
-    const streamStatusEl = document.getElementById("streamStatus");
-    const externalOpenBtn = document.getElementById("externalOpenBtn");
-    const channelsView = document.getElementById("channelsView");
-    const addView = document.getElementById("addView");
-    const filtersBar = document.getElementById("filtersBar");
-    const searchInput = document.getElementById("searchInput");
-    const groupSelect = document.getElementById("groupSelect");
+    const video = document.getElementById("video");
+    const statusText = document.getElementById("statusText");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const channelListEl = document.getElementById("channelList");
+    const addPanelEl = document.getElementById("addPanel");
+    const filterBoxEl = document.getElementById("filterBox");
+    const searchBox = document.getElementById("searchBox");
+    const groupBox = document.getElementById("groupBox");
 
-    let hlsInstance = null;
-    let activeTab = "tdt";
-    let tdtChannels = [];
-    let folderChannels = [];
-    let currentVisibleList = [];
-    let currentPlayingIndex = -1;
-    let currentStream = { name: "", url: "", group: "" };
-    let userLists = loadUserLists();
+    let hls = null;
+    let currentTab = "tdt";
+    let tdtItems = [];
+    let visibleItems = [];
+    let playingIdx = -1;
+    let activeChannel = { name: "", url: "", group: "" };
+    let savedLists = loadLists();
 
-    function normalizeUrl(raw) {
-      let val = (raw || "").trim();
-      if (!val) return "";
-      if (!/^https?:\/\//i.test(val) && !val.startsWith("./") && !val.startsWith("../")) {
-        val = "https://" + val;
-      }
-      return val;
-    }
-
-    async function fetchTextWithFallback(url) {
+    function loadLists() {
       try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (res.ok) {
-          const txt = await res.text();
-          if (txt && txt.trim().length > 0) return txt;
-        }
-      } catch (_) {}
-
-      try {
-        const proxy1 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
-        const res1 = await fetch(proxy1, { cache: "no-store" });
-        if (res1.ok) {
-          const txt1 = await res1.text();
-          if (txt1 && txt1.trim().length > 0) return txt1;
-        }
-      } catch (_) {}
-
-      const proxy2 = "https://corsproxy.io/?" + encodeURIComponent(url);
-      const res2 = await fetch(proxy2, { cache: "no-store" });
-      if (!res2.ok) throw new Error("No se pudo acceder a la URL");
-      return await res2.text();
-    }
-
-    function loadUserLists() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length) return arr;
         }
-      } catch (_) {}
-      return [{ id: "favoritos", name: "Mis Favoritos", sourceUrl: "", channels: [] }];
+      } catch (e) {}
+      return [{ id: "default", name: "Favoritos", url: "", channels: [] }];
     }
 
-    function saveUserLists() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(userLists));
-      refreshTargetListSelect();
-      renderSavedListsManager();
+    function persistLists() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(savedLists));
+      renderTargetSelect();
+      renderListsSummary();
     }
 
-    function updateClock() {
-      const now = new Date();
-      document.getElementById("clockPill").textContent =
-        now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
-    updateClock();
-    setInterval(updateClock, 15000);
-
-    const menuToggleBtn = document.getElementById("menuToggleBtn");
-    const dropdownMenu = document.getElementById("dropdownMenu");
-    menuToggleBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const isOpen = dropdownMenu.classList.toggle("open");
-      menuToggleBtn.setAttribute("aria-expanded", String(isOpen));
-    });
-    document.addEventListener("click", () => {
-      dropdownMenu.classList.remove("open");
-      menuToggleBtn.setAttribute("aria-expanded", "false");
-    });
-
-    dropdownMenu.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const action = btn.dataset.action;
-      if (action === "reload-tdt") fetchTdtChannels();
-      if (action === "reload-folder") fetchGithubFolderChannels();
-      if (action === "open-qr") toggleQrPanel(true);
-      if (action === "export-json") exportUserListsJson();
-      if (action === "toggle-tv-mode") {
-        document.body.style.fontSize = document.body.style.fontSize === "18px" ? "" : "18px";
-      }
-    });
-
-    function playChannel(ch, index = -1) {
-      const cleanUrl = normalizeUrl(ch && ch.url);
-      if (!cleanUrl) return;
-      currentStream = { name: (ch && ch.name) || "Canal directo", url: cleanUrl, group: (ch && ch.group) || "" };
-      currentPlayingIndex = index;
-      currentTitleEl.textContent = currentStream.name;
-      streamStatusEl.textContent = "Conectando...";
-      externalOpenBtn.href = cleanUrl;
-      document.getElementById("quickNameInput").value = currentStream.name;
-      document.getElementById("quickUrlInput").value = cleanUrl;
-
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
-
-      const isHls = cleanUrl.toLowerCase().includes(".m3u8");
-      if (isHls && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls({ enableWorker: true });
-        hlsInstance.loadSource(cleanUrl);
-        hlsInstance.attachMedia(video);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          streamStatusEl.textContent = "EN VIVO · HLS";
-          video.play().catch(() => {});
-        });
-        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) {
-            streamStatusEl.textContent = "Error web · Prueba botón Externo";
-          }
-        });
-      } else {
-        video.src = cleanUrl;
-        video.play()
-          .then(() => { streamStatusEl.textContent = "EN VIVO · Directo"; })
-          .catch(() => { streamStatusEl.textContent = "Pulsa Play o abre en Externo"; });
-      }
-      renderActiveTab();
+    function fixUrl(u) {
+      const s = (u || "").trim();
+      if (!s) return "";
+      if (!/^https?:\/\//i.test(s)) return "https://" + s;
+      return s;
     }
 
-    document.getElementById("prevChBtn").addEventListener("click", () => {
-      if (!currentVisibleList.length) return;
-      const nextIdx = currentPlayingIndex <= 0 ? currentVisibleList.length - 1 : currentPlayingIndex - 1;
-      playChannel(currentVisibleList[nextIdx], nextIdx);
-    });
-
-    document.getElementById("nextChBtn").addEventListener("click", () => {
-      if (!currentVisibleList.length) return;
-      const nextIdx = (currentPlayingIndex + 1) % currentVisibleList.length;
-      playChannel(currentVisibleList[nextIdx], nextIdx);
-    });
-
-    document.getElementById("quickPlayBtn").addEventListener("click", () => {
-      const url = normalizeUrl(document.getElementById("quickUrlInput").value);
-      const name = document.getElementById("quickNameInput").value.trim() || "Enlace manual";
-      if (url) playChannel({ name, url, group: "Manual" });
-    });
-
-    function saveChannelToFirstOrChosenList(name, rawUrl, logo = "") {
-      const url = normalizeUrl(rawUrl);
-      if (!url) return;
-      const targetId = document.getElementById("targetListSelect").value || userLists[0].id;
-      const list = userLists.find((l) => l.id === targetId) || userLists[0];
-      list.channels.push({
-        name: name || "Canal sin nombre",
+    async function readRemoteText(url) {
+      const attempts = [
         url,
-        logo,
-        group: list.name
-      });
-      saveUserLists();
-      if (activeTab === "custom") renderActiveTab();
-    }
-
-    document.getElementById("quickSaveBtn").addEventListener("click", () => {
-      const url = normalizeUrl(document.getElementById("quickUrlInput").value);
-      const name = document.getElementById("quickNameInput").value.trim() || "Canal guardado";
-      if (!url) return;
-      saveChannelToFirstOrChosenList(name, url);
-      streamStatusEl.textContent = "Guardado en " + (userLists[0]?.name || "Mis Favoritos");
-    });
-
-    document.getElementById("saveCurrentBtn").addEventListener("click", () => {
-      if (!currentStream.url) return;
-      saveChannelToFirstOrChosenList(currentStream.name, currentStream.url);
-      streamStatusEl.textContent = "★ Canal guardado";
-    });
-
-    function extractChannelsFromTdtData(data) {
-      const items = [];
-      if (Array.isArray(data.channels)) {
-        data.channels.forEach((country) => {
-          if (Array.isArray(country.ambits)) {
-            country.ambits.forEach((ambit) => {
-              (ambit.channels || []).forEach((ch) => {
-                const opts = Array.isArray(ch.options) ? ch.options : [];
-                const validOpt = opts.find((o) => o && o.url && o.url.startsWith("http"));
-                if (validOpt) {
-                  items.push({
-                    name: ch.name || "Canal TDT",
-                    url: validOpt.url,
-                    logo: ch.logo || "",
-                    group: ambit.name || country.name || "TDTChannels"
-                  });
-                }
-              });
-            });
-          } else if (country.url) {
-            items.push({
-              name: country.name || "Canal TDT",
-              url: country.url,
-              logo: country.logo || "",
-              group: country.group || "TDTChannels"
-            });
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+        "https://corsproxy.io/?" + encodeURIComponent(url)
+      ];
+      for (const target of attempts) {
+        try {
+          const r = await fetch(target, { cache: "no-store" });
+          if (r.ok) {
+            const txt = await r.text();
+            if (txt && txt.trim()) return txt;
           }
-        });
+        } catch (e) {}
       }
-      return items;
+      throw new Error("No accesible");
     }
 
-    function parseM3U(text, listName) {
-      const lines = text.split(/
-?
+    function parseM3uText(text, fallbackGroup) {
+      const out = [];
+      const lines = text.split(/?
 /);
-      const result = [];
-      let pending = null;
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
+      let title = "";
+      let grp = fallbackGroup || "Lista";
+      for (const raw of lines) {
+        const line = raw.trim();
         if (!line) continue;
         if (line.startsWith("#EXTINF")) {
-          const nameMatch = line.split(",").pop().trim();
-          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          const groupMatch = line.match(/group-title="([^"]*)"/i);
-          pending = {
-            name: nameMatch || "Canal M3U",
-            logo: logoMatch ? logoMatch[1] : "",
-            group: (groupMatch && groupMatch[1]) || listName || "M3U"
-          };
+          title = line.split(",").pop().trim() || "Canal";
+          const m = line.match(/group-title="([^"]*)"/i);
+          grp = (m && m[1]) || fallbackGroup || "Lista";
         } else if (!line.startsWith("#")) {
-          result.push({
-            name: (pending && pending.name) || "Canal",
-            url: normalizeUrl(line),
-            logo: (pending && pending.logo) || "",
-            group: (pending && pending.group) || listName || "M3U"
-          });
-          pending = null;
+          out.push({ name: title || "Canal", url: fixUrl(line), group: grp });
+          title = "";
         }
       }
-      return result;
+      return out;
     }
 
-    async function fetchTdtChannels() {
-      streamStatusEl.textContent = "Cargando TDTChannels...";
-      try {
-        const rawJson = await fetchTextWithFallback(TDT_JSON_URL);
-        const data = JSON.parse(rawJson);
-        tdtChannels = extractChannelsFromTdtData(data);
-        if (tdtChannels.length > 0) {
-          streamStatusEl.textContent = `TDTChannels: ${tdtChannels.length} canales`;
-          if (activeTab === "tdt") renderActiveTab();
-          return;
-        }
-      } catch (_) {}
-
-      try {
-        const rawM3u = await fetchTextWithFallback(TDT_M3U8_URL);
-        tdtChannels = parseM3U(rawM3u, "TDTChannels");
-        streamStatusEl.textContent = `TDTChannels (M3U8): ${tdtChannels.length} canales`;
-      } catch (_) {
-        streamStatusEl.textContent = "No se pudo cargar TDTChannels en este entorno";
-      }
-      if (activeTab === "tdt") renderActiveTab();
-    }
-
-    async function fetchGithubFolderChannels() {
-      try {
-        const res = await fetch(GITHUB_FOLDER_URL + "?t=" + Date.now());
-        if (!res.ok) return;
-        const data = await res.json();
-        const normalized = [];
-        if (Array.isArray(data)) {
-          data.forEach((item) => {
-            if (Array.isArray(item.channels)) {
-              item.channels.forEach((c) => {
-                if (c.url) normalized.push({ ...c, group: item.listName || c.group || "Carpeta GitHub" });
-              });
-            } else if (item.url) {
-              normalized.push({
-                name: item.name || "Canal",
-                url: item.url,
-                logo: item.logo || "",
-                group: item.group || "Carpeta GitHub"
-              });
+    function parseTdtJson(data) {
+      const out = [];
+      if (!data || !Array.isArray(data.channels)) return out;
+      for (const country of data.channels) {
+        if (Array.isArray(country.ambits)) {
+          for (const ambit of country.ambits) {
+            for (const ch of (ambit.channels || [])) {
+              const opt = (ch.options || []).find((o) => o && o.url && /^https?:\/\//i.test(o.url));
+              if (opt) {
+                out.push({
+                  name: ch.name || "Canal TDT",
+                  url: opt.url,
+                  group: ambit.name || country.name || "TDTChannels"
+                });
+              }
             }
+          }
+        }
+      }
+      return out;
+    }
+
+    async function loadTdt() {
+      statusText.textContent = "Cargando TDTChannels...";
+      try {
+        const txt = await readRemoteText(TDT_JSON);
+        const parsed = JSON.parse(txt);
+        const list = parseTdtJson(parsed);
+        if (list.length) {
+          tdtItems = list;
+          statusText.textContent = "TDTChannels (" + list.length + " canales)";
+          if (currentTab === "tdt") renderListView();
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const m3uTxt = await readRemoteText(TDT_M3U8);
+        tdtItems = parseM3uText(m3uTxt, "TDTChannels");
+        statusText.textContent = "TDTChannels (" + tdtItems.length + " canales)";
+      } catch (e) {
+        statusText.textContent = "Sin conexión con TDTChannels ahora";
+      }
+      if (currentTab === "tdt") renderListView();
+    }
+
+    function playStream(ch, idx = -1) {
+      const url = fixUrl(ch && ch.url);
+      if (!url) return;
+      activeChannel = { name: (ch && ch.name) || "Canal", url, group: (ch && ch.group) || "" };
+      playingIdx = idx;
+      nowPlaying.textContent = activeChannel.name;
+      statusText.textContent = "Cargando...";
+      document.getElementById("quickName").value = activeChannel.name;
+      document.getElementById("quickUrl").value = url;
+
+      if (hls) { hls.destroy(); hls = null; }
+      if (url.toLowerCase().includes(".m3u8") && window.Hls && Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          statusText.textContent = "Reproduciendo HLS";
+          video.play().catch(() => {});
+        });
+      } else {
+        video.src = url;
+        video.play().then(() => { statusText.textContent = "Reproduciendo"; }).catch(() => { statusText.textContent = "Pulsa Play en el vídeo"; });
+      }
+      renderListView();
+    }
+
+    function saveChannelToList(name, rawUrl, listId) {
+      const url = fixUrl(rawUrl);
+      if (!url) return false;
+      const target = savedLists.find((l) => l.id === listId) || savedLists[0];
+      target.channels.push({ name: (name || "Canal").trim(), url, group: target.name });
+      persistLists();
+      return true;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tabTdt").classList.toggle("active", tab === "tdt");
+      document.getElementById("tabSaved").classList.toggle("active", tab === "saved");
+      document.getElementById("tabAdd").classList.toggle("active", tab === "add");
+
+      if (tab === "add") {
+        channelListEl.classList.add("hidden");
+        filterBoxEl.classList.add("hidden");
+        addPanelEl.classList.remove("hidden");
+        renderTargetSelect();
+        renderListsSummary();
+      } else {
+        addPanelEl.classList.add("hidden");
+        filterBoxEl.classList.remove("hidden");
+        channelListEl.classList.remove("hidden");
+        groupBox.value = "ALL";
+        renderListView();
+      }
+    }
+
+    function renderListView() {
+      if (currentTab === "add") return;
+      const source = currentTab === "tdt"
+        ? tdtItems
+        : savedLists.flatMap((l, lIdx) => l.channels.map((c, cIdx) => ({ ...c, group: l.name, _lIdx: lIdx, _cIdx: cIdx })));
+
+      const prevGroup = groupBox.value;
+      const groups = [...new Set(source.map((x) => x.group).filter(Boolean))];
+      groupBox.innerHTML = `<option value="ALL">Todas (${source.length})</option>` +
+        groups.map((g) => `<option value="${g.replace(/"/g, "&quot;")}">${g}</option>`).join("");
+      if (groups.includes(prevGroup)) groupBox.value = prevGroup;
+
+      const q = searchBox.value.trim().toLowerCase();
+      const gSel = groupBox.value;
+      visibleItems = source.filter((item) =>
+        (gSel === "ALL" || item.group === gSel) &&
+        (!q || item.name.toLowerCase().includes(q))
+      );
+
+      channelListEl.innerHTML = "";
+      if (!visibleItems.length) {
+        channelListEl.innerHTML = `<div class="box" style="color:#94a3b8;">No hay canales para mostrar aquí.</div>`;
+        return;
+      }
+
+      visibleItems.forEach((ch, idx) => {
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "item-play";
+        playBtn.innerHTML = `<div class="item-name">${idx + 1}. ${ch.name}</div><div class="item-grp">${ch.group || ""}</div>`;
+        playBtn.addEventListener("click", () => playStream(ch, idx));
+
+        const actBtn = document.createElement("button");
+        actBtn.type = "button";
+        actBtn.className = "btn";
+        if (currentTab === "saved") {
+          actBtn.textContent = "✕";
+          actBtn.addEventListener("click", () => {
+            savedLists[ch._lIdx].channels.splice(ch._cIdx, 1);
+            persistLists();
+            renderListView();
+          });
+        } else {
+          actBtn.textContent = "★";
+          actBtn.addEventListener("click", () => {
+            saveChannelToList(ch.name, ch.url, savedLists[0].id);
+            actBtn.textContent = "✓";
           });
         }
-        folderChannels = normalized;
-      } catch (_) {
-        folderChannels = [];
-      }
-      if (activeTab === "folder") renderActiveTab();
-    }
 
-    document.getElementById("createListBtn").addEventListener("click", async () => {
-      const name = document.getElementById("newListName").value.trim();
-      const type = document.getElementById("newListType").value;
-      const url = normalizeUrl(document.getElementById("newListUrl").value);
-      const status = document.getElementById("listFormStatus");
-
-      if (!name) {
-        status.style.color = "#f87171";
-        status.textContent = "Escribe un nombre para la lista.";
-        return;
-      }
-
-      let importedChannels = [];
-      if (type === "url") {
-        if (!url) {
-          status.style.color = "#f87171";
-          status.textContent = "Pega la URL de la lista.";
-          return;
-        }
-        status.style.color = "#f59e0b";
-        status.textContent = "Descargando lista...";
-        try {
-          const text = await fetchTextWithFallback(url);
-          if (text.trim().startsWith("[") || text.trim().startsWith("{")) {
-            const parsed = JSON.parse(text);
-            const arr = Array.isArray(parsed) ? parsed : (parsed.channels || []);
-            importedChannels = arr.filter((c) => c && c.url).map((c) => ({
-              name: c.name || "Canal",
-              url: normalizeUrl(c.url),
-              logo: c.logo || "",
-              group: name
-            }));
-          } else {
-            importedChannels = parseM3U(text, name);
-          }
-        } catch (_) {
-          status.style.color = "#f87171";
-          status.textContent = "No se pudo leer la lista desde esa URL.";
-          return;
-        }
-      }
-
-      userLists.push({
-        id: "list-" + Date.now(),
-        name,
-        sourceUrl: type === "url" ? url : "",
-        channels: importedChannels
-      });
-      saveUserLists();
-      document.getElementById("newListName").value = "";
-      document.getElementById("newListUrl").value = "";
-      status.style.color = "#10b981";
-      status.textContent = `Lista "${name}" guardada (${importedChannels.length} canales).`;
-    });
-
-    document.getElementById("createChannelBtn").addEventListener("click", () => {
-      const name = document.getElementById("newChName").value.trim();
-      const url = normalizeUrl(document.getElementById("newChUrl").value);
-      const logo = document.getElementById("newChLogo").value.trim();
-      const status = document.getElementById("chFormStatus");
-
-      if (!name || !url) {
-        status.style.color = "#f87171";
-        status.textContent = "Indica nombre y enlace del canal.";
-        return;
-      }
-      saveChannelToFirstOrChosenList(name, url, logo);
-      document.getElementById("newChName").value = "";
-      document.getElementById("newChUrl").value = "";
-      document.getElementById("newChLogo").value = "";
-      status.style.color = "#10b981";
-      status.textContent = `Canal "${name}" guardado correctamente.`;
-    });
-
-    function refreshTargetListSelect() {
-      const sel = document.getElementById("targetListSelect");
-      sel.innerHTML = "";
-      userLists.forEach((l) => {
-        const opt = document.createElement("option");
-        opt.value = l.id;
-        opt.textContent = l.name;
-        sel.appendChild(opt);
+        div.appendChild(playBtn);
+        div.appendChild(actBtn);
+        channelListEl.appendChild(div);
       });
     }
 
-    function renderSavedListsManager() {
-      const box = document.getElementById("savedListsManager");
+    function renderTargetSelect() {
+      const sel = document.getElementById("chTargetList");
+      sel.innerHTML = savedLists.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
+    }
+
+    function renderListsSummary() {
+      const box = document.getElementById("listsSummary");
       box.innerHTML = "";
-      userLists.forEach((l, idx) => {
+      savedLists.forEach((l, idx) => {
         const row = document.createElement("div");
-        row.className = "ch-row";
-        row.innerHTML = `
-          <div>
-            <div class="ch-name">${l.name}</div>
-            <div class="ch-group">${l.channels.length} canales ${l.sourceUrl ? "· Lista remota" : ""}</div>
-          </div>
-          <div class="ch-actions">
-            ${l.sourceUrl ? `<button class="icon-btn" data-refresh-list="${idx}" type="button">↻ Actualizar</button>` : ""}
-            ${userLists.length > 1 ? `<button class="icon-btn" data-del-list="${idx}" type="button">✕ Borrar</button>` : ""}
-          </div>
-        `;
+        row.className = "item";
+        row.innerHTML = `<div><div class="item-name">${l.name}</div><div class="item-grp">${l.channels.length} canales</div></div>`;
+        if (savedLists.length > 1) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn";
+          del.textContent = "Borrar";
+          del.addEventListener("click", () => {
+            savedLists.splice(idx, 1);
+            persistLists();
+          });
+          row.appendChild(del);
+        }
         box.appendChild(row);
       });
-
-      box.querySelectorAll("[data-del-list]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const i = Number(btn.dataset.delList);
-          userLists.splice(i, 1);
-          saveUserLists();
-        });
-      });
-
-      box.querySelectorAll("[data-refresh-list]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const i = Number(btn.dataset.refreshList);
-          const target = userLists[i];
-          if (!target || !target.sourceUrl) return;
-          try {
-            const text = await fetchTextWithFallback(target.sourceUrl);
-            target.channels = parseM3U(text, target.name);
-            saveUserLists();
-          } catch (_) {}
-        });
-      });
     }
 
-    function exportUserListsJson() {
-      const payload = userLists.map((l) => ({
-        listName: l.name,
-        channels: l.channels
-      }));
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "mis-canales.json";
-      a.click();
-    }
+    // Eventos
+    document.getElementById("btnReloadTdt").addEventListener("click", loadTdt);
+    document.getElementById("tabTdt").addEventListener("click", () => switchTab("tdt"));
+    document.getElementById("tabSaved").addEventListener("click", () => switchTab("saved"));
+    document.getElementById("tabAdd").addEventListener("click", () => switchTab("add"));
+    searchBox.addEventListener("input", renderListView);
+    groupBox.addEventListener("change", renderListView);
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeTab = btn.dataset.tab;
-        groupSelect.value = "ALL";
-        renderActiveTab();
-      });
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      if (!visibleItems.length) return;
+      const i = playingIdx <= 0 ? visibleItems.length - 1 : playingIdx - 1;
+      playStream(visibleItems[i], i);
+    });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      if (!visibleItems.length) return;
+      const i = (playingIdx + 1) % visibleItems.length;
+      playStream(visibleItems[i], i);
     });
 
-    searchInput.addEventListener("input", renderActiveTab);
-    groupSelect.addEventListener("change", renderActiveTab);
+    document.getElementById("btnQuickPlay").addEventListener("click", () => {
+      const u = document.getElementById("quickUrl").value;
+      const n = document.getElementById("quickName").value || "Enlace directo";
+      playStream({ name: n, url: u, group: "Manual" });
+    });
 
-    function renderActiveTab() {
-      if (activeTab === "add") {
-        channelsView.classList.add("hidden");
-        filtersBar.classList.add("hidden");
-        addView.classList.remove("hidden");
-        refreshTargetListSelect();
-        renderSavedListsManager();
-        return;
+    document.getElementById("btnQuickSave").addEventListener("click", () => {
+      const u = document.getElementById("quickUrl").value;
+      const n = document.getElementById("quickName").value || "Canal guardado";
+      if (saveChannelToList(n, u, savedLists[0].id)) {
+        statusText.textContent = "Guardado en " + savedLists[0].name;
       }
+    });
 
-      addView.classList.add("hidden");
-      filtersBar.classList.remove("hidden");
-      channelsView.classList.remove("hidden");
-
-      let baseItems = [];
-      if (activeTab === "tdt") {
-        baseItems = tdtChannels;
-      } else if (activeTab === "folder") {
-        baseItems = folderChannels;
-      } else if (activeTab === "custom") {
-        userLists.forEach((l) => {
-          l.channels.forEach((c, cIdx) => {
-            baseItems.push({ ...c, group: l.name, _listId: l.id, _chIdx: cIdx });
-          });
-        });
+    document.getElementById("btnSavePlaying").addEventListener("click", () => {
+      if (activeChannel.url && saveChannelToList(activeChannel.name, activeChannel.url, savedLists[0].id)) {
+        statusText.textContent = "★ Guardado en " + savedLists[0].name;
       }
+    });
 
-      const currentGroup = groupSelect.value;
-      const groups = [...new Set(baseItems.map((i) => i.group).filter(Boolean))];
-      groupSelect.innerHTML = `<option value="ALL">Todas (${baseItems.length})</option>`;
-      groups.forEach((g) => {
-        const opt = document.createElement("option");
-        opt.value = g;
-        opt.textContent = g;
-        groupSelect.appendChild(opt);
-      });
-      if (groups.includes(currentGroup)) groupSelect.value = currentGroup;
+    document.getElementById("btnAddList").addEventListener("click", async () => {
+      const name = document.getElementById("listNameInput").value.trim();
+      const rawUrl = document.getElementById("listUrlInput").value.trim();
+      const msg = document.getElementById("listMsg");
+      if (!name) { msg.textContent = "Pon un nombre a la lista."; return; }
 
-      const term = searchInput.value.trim().toLowerCase();
-      const selectedGroup = groupSelect.value;
-
-      currentVisibleList = baseItems.filter((item) => {
-        const matchesGroup = selectedGroup === "ALL" || item.group === selectedGroup;
-        const matchesSearch = !term || item.name.toLowerCase().includes(term);
-        return matchesGroup && matchesSearch;
-      });
-
-      channelsView.innerHTML = "";
-      if (!currentVisibleList.length) {
-        const msg = activeTab === "tdt"
-          ? "No se han podido cargar los canales de TDTChannels. Pulsa Actualizar en Opciones o prueba a añadir https://www.tdtchannels.com/lists/tv.m3u8 en Añadir Lista."
-          : "No hay canales en este apartado todavía.";
-        channelsView.innerHTML = `<div class="panel-box" style="color:var(--text-muted);">${msg}</div>`;
-        return;
-      }
-
-      currentVisibleList.forEach((ch, idx) => {
-        const row = document.createElement("div");
-        row.className = "ch-row" + (ch.url === currentStream.url ? " playing" : "");
-
-        const mainBtn = document.createElement("button");
-        mainBtn.type = "button";
-        mainBtn.className = "ch-main";
-        mainBtn.innerHTML = `
-          <span class="ch-num">${String(idx + 1).padStart(2, "0")}</span>
-          ${ch.logo ? `<img class="ch-logo" src="${ch.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
-          <div class="ch-info">
-            <div class="ch-name">${ch.name}</div>
-            <div class="ch-group">${ch.group || ""}</div>
-          </div>
-        `;
-        mainBtn.addEventListener("click", () => playChannel(ch, idx));
-
-        const actions = document.createElement("div");
-        actions.className = "ch-actions";
-
-        if (activeTab === "custom") {
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "icon-btn";
-          delBtn.textContent = "✕";
-          delBtn.title = "Eliminar canal";
-          delBtn.addEventListener("click", () => {
-            const targetList = userLists.find((l) => l.id === ch._listId);
-            if (targetList) {
-              targetList.channels.splice(ch._chIdx, 1);
-              saveUserLists();
-              renderActiveTab();
-            }
-          });
-          actions.appendChild(delBtn);
-        } else {
-          const favBtn = document.createElement("button");
-          favBtn.type = "button";
-          favBtn.className = "icon-btn";
-          favBtn.textContent = "★";
-          favBtn.title = "Guardar en Mis Listas";
-          favBtn.addEventListener("click", () => {
-            saveChannelToFirstOrChosenList(ch.name, ch.url, ch.logo);
-            favBtn.textContent = "✓";
-          });
-          actions.appendChild(favBtn);
-        }
-
-        row.appendChild(mainBtn);
-        row.appendChild(actions);
-        channelsView.appendChild(row);
-      });
-    }
-
-    const roomCode = "tv-" + Math.random().toString(36).substring(2, 7);
-    document.getElementById("roomLabel").textContent = roomCode;
-    let qrBuilt = false;
-    let sseClient = null;
-
-    function startRoomListener() {
-      if (sseClient) return;
-      const topic = encodeURIComponent("neostream-iptv-" + roomCode);
-      sseClient = new EventSource(`https://ntfy.sh/${topic}/sse`);
-      sseClient.onopen = () => {
-        document.getElementById("qrListenStatus").textContent = "Conectado · Listo para recibir enlaces del móvil";
-      };
-      sseClient.onmessage = (ev) => {
+      let items = [];
+      if (rawUrl) {
+        msg.textContent = "Cargando lista...";
         try {
-          const data = JSON.parse(ev.data);
-          if (!data.message) return;
-          let payload;
-          try {
-            payload = JSON.parse(data.message);
-          } catch (_) {
-            payload = { url: data.message.trim(), name: "Enviado desde móvil", save: false };
+          const txt = await readRemoteText(fixUrl(rawUrl));
+          if (txt.trim().startsWith("[") || txt.trim().startsWith("{")) {
+            const p = JSON.parse(txt);
+            const arr = Array.isArray(p) ? p : (p.channels || []);
+            items = arr.filter((c) => c && c.url).map((c) => ({ name: c.name || "Canal", url: fixUrl(c.url), group: name }));
+          } else {
+            items = parseM3uText(txt, name);
           }
-          if (payload.url) {
-            if (payload.save) {
-              saveChannelToFirstOrChosenList(payload.name || "Canal móvil", payload.url);
-            }
-            playChannel({ name: payload.name || "Canal móvil", url: payload.url, group: "Móvil QR" });
-          }
-        } catch (_) {}
-      };
-    }
-
-    function toggleQrPanel(forceOpen = null) {
-      const content = document.getElementById("qrContent");
-      const btn = document.getElementById("toggleQrBtn");
-      const shouldShow = forceOpen !== null ? forceOpen : content.classList.contains("hidden");
-      content.classList.toggle("hidden", !shouldShow);
-      btn.textContent = shouldShow ? "Ocultar QR" : "Mostrar QR";
-
-      if (shouldShow && !qrBuilt) {
-        const mandoUrl = new URL("mando.html", window.location.href);
-        mandoUrl.searchParams.set("room", roomCode);
-        if (window.QRCode) {
-          new QRCode(document.getElementById("qrcode"), {
-            text: mandoUrl.toString(),
-            width: 140,
-            height: 140
-          });
+        } catch (e) {
+          msg.textContent = "No se pudo leer esa URL de lista.";
+          return;
         }
-        qrBuilt = true;
-        startRoomListener();
       }
-    }
 
-    document.getElementById("toggleQrBtn").addEventListener("click", () => toggleQrPanel());
+      savedLists.push({ id: "l-" + Date.now(), name, url: rawUrl, channels: items });
+      persistLists();
+      document.getElementById("listNameInput").value = "";
+      document.getElementById("listUrlInput").value = "";
+      msg.textContent = `Lista "${name}" guardada (${items.length} canales).`;
+    });
 
-    refreshTargetListSelect();
-    fetchTdtChannels();
-    fetchGithubFolderChannels();
+    document.getElementById("btnAddChannel").addEventListener("click", () => {
+      const name = document.getElementById("chNameInput").value.trim();
+      const url = document.getElementById("chUrlInput").value.trim();
+      const listId = document.getElementById("chTargetList").value;
+      const msg = document.getElementById("chMsg");
+      if (!name || !url) { msg.textContent = "Completa nombre y enlace."; return; }
+      saveChannelToList(name, url, listId);
+      document.getElementById("chNameInput").value = "";
+      document.getElementById("chUrlInput").value = "";
+      msg.textContent = `Canal "${name}" guardado.`;
+    });
+
+    // QR TV <-> Móvil
+    const room = "tv-" + Math.random().toString(36).slice(2, 7);
+    document.getElementById("roomId").textContent = room;
+    let qrDone = false;
+    let es = null;
+
+    document.getElementById("btnToggleQr").addEventListener("click", () => {
+      const box = document.getElementById("qrBox");
+      const show = box.classList.contains("hidden");
+      box.classList.toggle("hidden", !show);
+      if (show && !qrDone && window.QRCode) {
+        const mandoUrl = new URL("mando.html", window.location.href);
+        mandoUrl.searchParams.set("room", room);
+        new QRCode(document.getElementById("qrcode"), { text: mandoUrl.toString(), width: 134, height: 134 });
+        qrDone = true;
+        es = new EventSource("https://ntfy.sh/" + encodeURIComponent("neostream-" + room) + "/sse");
+        es.onmessage = (ev) => {
+          try {
+            const outer = JSON.parse(ev.data);
+            if (!outer.message) return;
+            const p = JSON.parse(outer.message);
+            if (p.url) {
+              if (p.save) saveChannelToList(p.name || "Canal QR", p.url, savedLists[0].id);
+              playStream({ name: p.name || "Canal QR", url: p.url, group: "QR" });
+            }
+          } catch (e) {}
+        };
+      }
+    });
+
+    renderTargetSelect();
+    loadTdt();
   </script>
 </body>
 </html>
